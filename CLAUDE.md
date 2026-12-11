@@ -8,3 +8,34 @@ Read `CrispyCabot/agent-rules/CLAUDE.md` for the global coding rules. In short: 
 - The hosted zone for `recipes.bridewell.me` lives in the bootstrap stack, so its name servers are known before the first CI deploy. Its id is published at SSM `/bridewell-recipes/dns/hosted-zone-id` and the main stack imports it. bridewell.me itself is owned and hosted by someone else; the only records there are the four NS records that delegate `recipes`.
 - `useCustomDomain` in `infrastructure/bin/app.ts` stays false until that delegation resolves, because the ACM certificate cannot validate before it does.
 - Tags: `project=bridewell-recipes`, `environment=prd`, plus a `component` tag per construct.
+- Main stack constructs (`infrastructure/lib/constructs/`): `data` (DynamoDB `BridewellRecipes`, S3 `bridewell-recipes-photos`), `web` (S3 `bridewell-recipes-web` plus one CloudFront distribution that also serves `photos/*` from the photos bucket), `api` (Lambdas `bridewell-recipes-api`, `bridewell-recipes-book-export`, `bridewell-recipes-monthly-digest`, the HTTP API and the monthly EventBridge rule), `mail` (SES identity for `recipes.bridewell.me` with DKIM, MAIL FROM and DMARC records in the zone).
+- Every hardcoded limit (throttling, reserved concurrency, DynamoDB max throughput, body and upload sizes, `packages/shared/src/limits.ts`) is listed in `docs/scalability-limits.md` in CrispyCabot/chrisbridewell-app-monetization. Update it when one changes.
+
+## Layout
+
+- `packages/shared` (`@br/shared`): zod input schemas, response interfaces, limits, the recipe text parser and the simple formatting rules (`**bold**`, `- ` bullets, `1. ` numbers, a line ending in `:` is a heading inside a list).
+- `api` (`@br/api`): Hono on Lambda (`src/lambda.ts`), run locally by `src/dev-server.ts`. Single-table DynamoDB access in `src/db/`, one file per item kind; keys in `src/db/keys.ts`.
+- `app` (`@br/app`): React 19 + Vite + react-router + TanStack Query, wrapped by Capacitor for Android (`dev.chrisbridewell.bridewellrecipes`).
+- `scripts`: `add-member.ts` and `sample-recipes.ts` run against the live stack with local AWS credentials; `write-dev-env.mjs` writes the local env files.
+
+## Sign-in
+
+- No Cognito. Family members are added by an admin and get a one-use invite link (120 days). Opening it signs them in for a year, sliding. On a new device they get a 6-digit code by email (15 minutes, 5 tries, 5 codes an hour).
+- Sessions are opaque `<memberId>.<secret>` bearer tokens stored hashed under the member. The web app keeps it in localStorage (`br.session`).
+- The last admin can never be removed or demoted.
+
+## MCP server
+
+- `/mcp` on the API, stateless Streamable HTTP. It runs its own OAuth: `/oauth/authorize` sends the person to the web app's `/connect` page, which approves through `POST /oauth/approve`; `/oauth/token` checks PKCE and returns a one-year connector session (no refresh tokens). Allowed redirect URIs come from `@chrisbridewell/agent-connect`.
+- Tools: `search_recipes`, `get_recipe`, `add_recipe`, `update_recipe`, `add_comment`.
+
+## Photos and books
+
+- The app resizes each photo to a full JPEG (2000px) and a thumbnail (600px, `-thumb.jpg`) and uploads both with presigned POSTs (JPEG only, 8 MB). Photo URLs are public but unguessable (random UUIDs behind CloudFront), a deliberate trade-off so the app and the PDF need no signed URLs.
+- Book PDFs are built by pdfmake in the `book-export` Lambda (run inline by the dev server) and stored under `exports/` in the photos bucket for 30 days; the app downloads them through a one-hour presigned URL.
+
+## Email and notifications
+
+- SES from `family@recipes.bridewell.me`. With `MAIL_DOMAIN` empty (local dev) emails print to the console instead.
+- Comments and "I made this" notify the recipe's owner, replies notify the parent author, and anyone with "everything" on. Every email has a one-tap turn-off link (`/unsubscribe`). The monthly digest runs on the 1st.
+- Android push (FCM v1) is optional: set `firebaseSecretName` in `infrastructure/bin/app.ts` to a Secrets Manager secret holding the Firebase service account JSON and build the app with `VITE_PUSH_ENABLED=true`.
