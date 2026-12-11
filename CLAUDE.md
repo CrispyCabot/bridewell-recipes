@@ -39,3 +39,8 @@ Read `CrispyCabot/agent-rules/CLAUDE.md` for the global coding rules. In short: 
 - SES from `family@recipes.bridewell.me`. With `MAIL_DOMAIN` empty (local dev) emails print to the console instead.
 - Comments and "I made this" notify the recipe's owner, replies notify the parent author, and anyone with "everything" on. Every email has a one-tap turn-off link (`/unsubscribe`). The monthly digest runs on the 1st.
 - Android push (FCM v1) is optional: set `firebaseSecretName` in `infrastructure/bin/app.ts` to a Secrets Manager secret holding the Firebase service account JSON and build the app with `VITE_PUSH_ENABLED=true`.
+
+## Android
+
+- Capacitor app id `dev.chrisbridewell.bridewellrecipes`; `app/android` is committed. Icons and splash come from `app/assets` via `npx @capacitor/assets generate --android`; the Play icon is `brand/play-icon-512.png`.
+- Deploy builds the APK and AAB on every push to main. Play upload also needs the `PLAY_RELEASE_ENABLED` repo variable, so missing Play setup never fails a deploy.

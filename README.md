@@ -49,3 +49,14 @@ Local dev uses the live table and photos bucket. Emails, including sign-in codes
 npm run sample-recipes -- add      # three made-up recipes marked as samples
 npm run sample-recipes -- remove
 ```
+
+## Android
+
+```bash
+npm run dev:env          # writes app/.env.android.local from the stack outputs
+npm run android:apk      # debug APK, or android:run to install over USB
+```
+
+Every deploy also builds a debug APK (attached to the Deploy run as `bridewell-recipes-android`) and a Play bundle. The bundle is only released to Google Play once the app exists in Play Console and the repo variable `PLAY_RELEASE_ENABLED` is `true`; without the Play secrets it is signed with a throwaway key and kept as a build check.
+
+Push notifications are off until Firebase is set up: add `app/android/app/google-services.json`, store the Firebase service account JSON in Secrets Manager, set `firebaseSecretName` in `infrastructure/bin/app.ts`, and build with `VITE_PUSH_ENABLED=true`.
