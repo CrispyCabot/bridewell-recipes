@@ -5,7 +5,6 @@ import { BookInputSchema, type BookExport } from '@br/shared';
 import type { Hono } from 'hono';
 import type { AuthedEnv } from '../AuthedEnv.js';
 import { canManage, requireMember } from '../auth.js';
-import { runExport } from '../book/run.js';
 import { deleteBook, getBook, listBooks, putBook } from '../db/books.js';
 import type { ExportItem } from '../db/ExportItem.js';
 import { createExport, getExport } from '../db/exports.js';
@@ -27,6 +26,7 @@ async function toExport(job: ExportItem): Promise<BookExport> {
 async function startExport(exportId: string): Promise<void> {
   const fn = env.bookExportFunction();
   if (fn === '') {
+    const { runExport } = await import('../book/run.js');
     await runExport(exportId);
     return;
   }

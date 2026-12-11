@@ -64,6 +64,7 @@ export class ApiConstruct extends Construct {
       timeout: Duration.seconds(29),
       reservedConcurrentExecutions: API_RESERVED_CONCURRENCY,
       environment: { ...environment, BOOK_EXPORT_FUNCTION: BOOK_EXPORT_FUNCTION_NAME },
+      bundling: { minify: true, sourceMap: true, externalModules: ['pdfmake'] },
     });
     table.grantReadWriteData(this.fn);
     photosBucket.grantReadWrite(this.fn);
