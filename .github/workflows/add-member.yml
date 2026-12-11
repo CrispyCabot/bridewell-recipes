@@ -6,16 +6,19 @@ on:
         description: Their email address
         required: true
       name:
-        description: Their name as the family sees it (defaults to the start of the email)
-        required: false
+        description: Their name as the family sees it (they can change it in Settings)
+        required: true
       admin:
         description: Make them an admin
         type: boolean
         default: false
       email_invite:
-        description: Email them the sign-in link (needs SES production access and the custom domain)
+        description: Email them the sign-in link (needs the custom domain)
         type: boolean
         default: false
+      encrypt_link_for:
+        description: Optional base64 RSA public key (SPKI DER); the link is printed encrypted with it
+        required: false
 
 jobs:
   add:
@@ -31,7 +34,7 @@ jobs:
           NAME: ${{ inputs.name }}
         run: |
           echo "::add-mask::$EMAIL"
-          [ -n "$NAME" ] && echo "::add-mask::$NAME" || true
+          echo "::add-mask::$NAME"
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -48,9 +51,10 @@ jobs:
           NAME: ${{ inputs.name }}
           ADMIN: ${{ inputs.admin }}
           EMAIL_INVITE: ${{ inputs.email_invite }}
+          ENCRYPT_LINK_FOR: ${{ inputs.encrypt_link_for }}
         run: |
-          args=(--email "$EMAIL" --hide-link)
-          [ -n "$NAME" ] && args+=(--name "$NAME")
+          args=(--email "$EMAIL" --name "$NAME" --hide-link)
+          [ -n "$ENCRYPT_LINK_FOR" ] && args+=(--encrypt-link-for "$ENCRYPT_LINK_FOR")
           [ "$ADMIN" = "true" ] && args+=(--admin)
           [ "$EMAIL_INVITE" = "true" ] && args+=(--email-invite)
           npx tsx scripts/add-member.ts "${args[@]}"
