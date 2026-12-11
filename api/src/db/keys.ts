@@ -1,0 +1,22 @@
+export const keys = {
+  members: () => ({ PK: 'MEMBERS' }),
+  member: (id: string) => ({ PK: 'MEMBERS', SK: `MEMBER#${id}` }),
+  memberPartition: (id: string) => `MEMBER#${id}`,
+  session: (memberId: string, hash: string) => ({ PK: `MEMBER#${memberId}`, SK: `SESSION#${hash}` }),
+  pushToken: (memberId: string, token: string) => ({ PK: `MEMBER#${memberId}`, SK: `PUSH#${token}` }),
+  email: (email: string) => ({ PK: `EMAIL#${email}`, SK: 'MEMBER' }),
+  invite: (hash: string) => ({ PK: `INVITE#${hash}`, SK: 'INVITE' }),
+  code: (email: string) => ({ PK: `CODE#${email}`, SK: 'CODE' }),
+  codeSends: (email: string) => ({ PK: `CODE#${email}`, SK: 'SENDS' }),
+  recipe: (id: string) => ({ PK: 'RECIPES', SK: `RECIPE#${id}` }),
+  recipePartition: (id: string) => `RECIPE#${id}`,
+  comment: (recipeId: string, id: string) => ({ PK: `RECIPE#${recipeId}`, SK: `COMMENT#${id}` }),
+  reaction: (recipeId: string, target: string, kind: string, memberId: string) => ({
+    PK: `RECIPE#${recipeId}`,
+    SK: `REACTION#${target}#${kind}#${memberId}`,
+  }),
+  book: (id: string) => ({ PK: 'BOOKS', SK: `BOOK#${id}` }),
+  bookExport: (id: string) => ({ PK: `EXPORT#${id}`, SK: 'EXPORT' }),
+  activity: (month: string, sortKey: string) => ({ PK: `ACTIVITY#${month}`, SK: sortKey }),
+  oauthCode: (hash: string) => ({ PK: `OAUTHCODE#${hash}`, SK: 'CODE' }),
+};

@@ -1,0 +1,27 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: verify-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build --workspace @br/app
+        env:
+          VITE_API_URL: https://api.invalid
+      - run: npx cdk synth BridewellRecipes --quiet
+        working-directory: infrastructure
+        env:
+          CDK_DEFAULT_ACCOUNT: '123456789012'

@@ -1,0 +1,9 @@
+export const MAX_TITLE_LENGTH = 200;
+export const MAX_SHORT_TEXT_LENGTH = 100;
+export const MAX_SECTION_LENGTH = 20_000;
+export const MAX_EXTRA_PHOTOS = 12;
+export const MAX_COMMENT_LENGTH = 4_000;
+export const MAX_NAME_LENGTH = 80;
+export const MAX_BOOK_RECIPES = 500;
+export const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+export const MAX_COMMENTS_PER_RECIPE_IN_BOOK = 3;

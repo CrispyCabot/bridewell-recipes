@@ -1,0 +1,73 @@
+import { recipeSearchText } from '@br/shared';
+import { useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { useRecipes } from '../api/queries.js';
+import { useMe } from '../auth/AuthContext.js';
+import { ErrorNote } from '../components/ErrorNote.js';
+import { Loading } from '../components/Loading.js';
+
+export function HomePage() {
+  const me = useMe();
+  const recipes = useRecipes();
+  const [params, setParams] = useSearchParams();
+  const [query, setQuery] = useState('');
+  const from = params.get('from');
+
+  const froms = useMemo(() => [...new Set((recipes.data ?? []).map((r) => r.from).filter((f) => f !== ''))].sort(), [recipes.data]);
+  const shown = useMemo(() => {
+    const words = query.toLowerCase().split(/\s+/).filter((w) => w !== '');
+    return (recipes.data ?? []).filter(
+      (r) =>
+        (from === null || r.from === from) &&
+        words.every((w) => recipeSearchText([r.title, r.from, r.overview, r.ingredients, r.createdByName]).includes(w)),
+    );
+  }, [recipes.data, query, from]);
+
+  const pickFrom = (value: string | null) => setParams(value === null ? {} : { from: value }, { replace: true });
+
+  return (
+    <main className="page stack">
+      {params.get('welcome') === '1' && (
+        <div className="notice">
+          <p><strong>Welcome, {me.name}!</strong> You're signed in on this device and will stay signed in.</p>
+          <p className="small">Find a recipe below, add one of yours with "Add a recipe", and leave a comment or tap "I made this" on any recipe.</p>
+        </div>
+      )}
+      <div className="spread">
+        <h1 style={{ margin: 0 }}>Recipes</h1>
+        <Link to="/recipes/new" className="button">+ Add a recipe</Link>
+      </div>
+      <input type="search" className="search" placeholder="Search recipes or ingredients" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search recipes" />
+      {froms.length > 1 && (
+        <div>
+          <p className="small muted" style={{ marginBottom: '0.4rem' }}>Whose recipe</p>
+          <div className="chips">
+            <button type="button" className={from === null ? 'chip on' : 'chip'} onClick={() => pickFrom(null)}>Everyone</button>
+            {froms.map((f) => (
+              <button type="button" key={f} className={from === f ? 'chip on' : 'chip'} onClick={() => pickFrom(f)}>{f}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      {recipes.isPending && <Loading />}
+      <ErrorNote error={recipes.error} />
+      {recipes.data !== undefined && recipes.data.length === 0 && (
+        <div className="card"><p>No recipes yet. Be the first to add one!</p></div>
+      )}
+      {recipes.data !== undefined && recipes.data.length > 0 && shown.length === 0 && <p className="muted">Nothing matches that search.</p>}
+      <ul className="recipe-list">
+        {shown.map((r) => (
+          <li key={r.id}>
+            <Link to={`/recipes/${r.id}`} className="recipe-card">
+              {r.mainPhoto === null ? <div className="placeholder" /> : <img src={r.mainPhoto.thumbUrl} alt="" loading="lazy" />}
+              <div>
+                <div className="title">{r.title}</div>
+                {r.from !== '' && <div className="muted small">From {r.from}</div>}
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
