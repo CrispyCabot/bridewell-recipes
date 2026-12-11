@@ -4,10 +4,15 @@ A private recipe site for the Bridewell family, at https://recipes.bridewell.me.
 
 ## One-time setup
 
-In Git Bash, with AWS credentials for the personal account:
+With AWS credentials for the personal account:
 
 ```bash
-npm run bootstrap
+npm install
+cd infrastructure
+npx cdk deploy BridewellRecipesBootstrap
 ```
 
-It creates the GitHub deploy role and the `recipes.bridewell.me` hosted zone (stack `BridewellRecipesBootstrap`), then prints the `setup-app-repo.sh` command for this repo's GitHub secrets and the NS records to add for host `recipes` in the bridewell.me DNS.
+This creates the GitHub deploy role and the `recipes.bridewell.me` hosted zone. Then:
+
+1. From chrisbridewell-infrastructure, run `scripts/setup-app-repo.sh CrispyCabot/bridewell-recipes --all-shared --aws-deploy-role-arn <DeployRoleArn output>`.
+2. Add one NS record for host `recipes` in the bridewell.me DNS for each name server in the `ZoneNameServers` output. If the DNS host wants a full name, use `recipes.bridewell.me`.

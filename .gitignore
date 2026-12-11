@@ -35,4 +35,3 @@ coverage/
 .env.local
 app/.env.local
 app/.env.android.local
-cdk-bootstrap-outputs.json
