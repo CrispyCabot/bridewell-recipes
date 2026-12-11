@@ -39,6 +39,7 @@ Read `CrispyCabot/agent-rules/CLAUDE.md` for the global coding rules. In short: 
 
 - The app resizes each photo to a full JPEG (2000px) and a thumbnail (600px, `-thumb.jpg`) and uploads both with presigned POSTs (JPEG only, 8 MB). Photo URLs are public but unguessable (random UUIDs behind CloudFront), a deliberate trade-off so the app and the PDF need no signed URLs.
 - Book PDFs are built by pdfmake in the `book-export` Lambda (run inline by the dev server) and stored under `exports/` in the photos bucket for 30 days; the app downloads them through a one-hour presigned URL.
+- pdfmake stays on 0.2.x: 0.3 pulls in ESM-only fontkit and linebreak through `require()`, which the Lambda Node runtime refuses at startup (`ERR_REQUIRE_ESM`). Test export changes with `node --no-experimental-require-module` against the synthesized asset. The app gives up waiting after six minutes, past the Lambda's five-minute timeout.
 
 - The "Read Lambda logs" workflow prints the recent logs of one Lambda, AES-encrypted with a random key that is itself RSA-encrypted with the `public_key` input, because run logs in this public repo are readable by anyone. Decrypt the key with `openssl pkeyutl -decrypt -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256`, then the logs with `openssl enc -d -aes-256-cbc -pbkdf2 -pass pass:<key>`.
 
