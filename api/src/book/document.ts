@@ -1,7 +1,8 @@
-import { BOOK_COLOR_HEX, BOOK_FONT_FAMILIES, bookTheme, HEADING_SIZE_SCALE, listBlocks, MAX_COMMENTS_PER_RECIPE_IN_BOOK, richBlocks, type BookBorder, type BookSection, type RichBlock, type RichRun } from '@br/shared';
+import { BOOK_FONT_FAMILIES, bookTheme, HEADING_SIZE_SCALE, listBlocks, MAX_COMMENTS_PER_RECIPE_IN_BOOK, richBlocks, type BookSection, type RichBlock, type RichRun } from '@br/shared';
 import { thumbKeyOf } from '@br/shared';
 import type { RecipeItem } from '../db/RecipeItem.js';
 import type { BookContent } from './BookContent.js';
+import { pageBorder, pageMarginsFor } from './border.js';
 
 type Node = Record<string, unknown> | string;
 
@@ -96,19 +97,19 @@ export function bookDocument(content: BookContent, onPageCount: (pages: number) 
 
   const theme = bookTheme(book);
   const fonts = BOOK_FONT_FAMILIES[theme.font];
-  const accent = BOOK_COLOR_HEX[theme.color];
+  const accent = theme.color;
   const scale = HEADING_SIZE_SCALE[theme.font];
   const headingStyle = (fontSize: number, extra: Record<string, unknown> = {}) => ({ font: fonts.heading, fontSize: Math.round(fontSize * scale), bold: true, ...extra });
 
   return {
     pageSize: 'LETTER',
-    pageMargins: [60, 60, 60, 60],
+    pageMargins: pageMarginsFor(theme.border),
     info: { title: book.coverTitle },
     content: [...cover, ...front, { text: '', pageBreak: 'before' }, ...recipes],
     background: (_page: number, size: { width: number; height: number }) => pageBorder(theme.border, accent, size),
     footer: (page: number, pages: number) => {
       onPageCount(pages);
-      return page === 1 ? '' : { text: String(page), alignment: 'center', fontSize: 10, color: '#6b5e55', margin: [0, 14, 0, 0] };
+      return page === 1 ? '' : { text: String(page), alignment: 'center', fontSize: 10, color: '#6b5e55', margin: [0, 6, 0, 0] };
     },
     defaultStyle: { font: fonts.body, fontSize: 12, lineHeight: 1.25, color: '#2b211c' },
     styles: {
@@ -121,27 +122,4 @@ export function bookDocument(content: BookContent, onPageCount: (pages: number) 
       section: headingStyle(15, { color: accent, margin: [0, 10, 0, 4] }),
     },
   };
-}
-
-function pageBorder(border: BookBorder, color: string, size: { width: number; height: number }): Node {
-  const inset = 24;
-  const w = size.width - inset * 2;
-  const h = size.height - inset * 2;
-  const rect = (pad: number, lineWidth: number) => ({ type: 'rect', x: inset + pad, y: inset + pad, w: w - pad * 2, h: h - pad * 2, lineWidth, lineColor: color });
-  if (border === 'line') return { canvas: [rect(0, 1)] };
-  if (border === 'double') return { canvas: [rect(0, 1.5), rect(5, 0.75)] };
-  if (border === 'corners') {
-    const len = 50;
-    const line = (x1: number, y1: number, x2: number, y2: number) => ({ type: 'line', x1, y1, x2, y2, lineWidth: 2, lineColor: color });
-    const [l, t, r, b] = [inset, inset, size.width - inset, size.height - inset];
-    return {
-      canvas: [
-        line(l, t, l + len, t), line(l, t, l, t + len),
-        line(r, t, r - len, t), line(r, t, r, t + len),
-        line(l, b, l + len, b), line(l, b, l, b - len),
-        line(r, b, r - len, b), line(r, b, r, b - len),
-      ],
-    };
-  }
-  return '';
 }

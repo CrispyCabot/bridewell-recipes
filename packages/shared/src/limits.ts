@@ -7,3 +7,4 @@ export const MAX_NAME_LENGTH = 80;
 export const MAX_BOOK_RECIPES = 500;
 export const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 export const MAX_COMMENTS_PER_RECIPE_IN_BOOK = 3;
+export const BOOK_PREVIEW_RECIPES = 2;

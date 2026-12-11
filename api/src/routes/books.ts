@@ -1,7 +1,7 @@
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { BookInputSchema, type BookExport } from '@br/shared';
+import { BOOK_PREVIEW_RECIPES, BookInputSchema, type BookExport } from '@br/shared';
 import type { Hono } from 'hono';
 import type { AuthedEnv } from '../AuthedEnv.js';
 import { canManage, requireMember } from '../auth.js';
@@ -9,6 +9,9 @@ import { deleteBook, getBook, listBooks, putBook } from '../db/books.js';
 import type { ExportItem } from '../db/ExportItem.js';
 import { createExport, getExport } from '../db/exports.js';
 import { memberNames } from '../db/members.js';
+import { listRecipes } from '../db/recipes.js';
+import { orderRecipes } from '../book/order.js';
+import { SAMPLE_RECIPE } from '../book/sampleRecipe.js';
 import { env } from '../env.js';
 import { ApiError, notFound } from '../errors.js';
 import { toBook } from '../views.js';
@@ -76,6 +79,15 @@ export function registerBookRoutes(app: Hono<AuthedEnv>): void {
     const job = await createExport(book.id, c.get('member').id);
     await startExport(job.id);
     return c.json({ export: await toExport((await getExport(job.id)) ?? job) }, 202);
+  });
+
+  app.post('/books/preview', async (c) => {
+    const input = BookInputSchema.omit({ name: true }).parse(await c.req.json());
+    const book = { ...input, name: 'Preview', id: 'preview', createdById: '', createdByName: '', updatedAt: '' };
+    const [{ loadBookContent }, { renderBook }] = await Promise.all([import('../book/content.js'), import('../book/render.js')]);
+    const chosen = orderRecipes(await listRecipes(), book.recipeIds, book.sort).slice(0, BOOK_PREVIEW_RECIPES);
+    const { pdf } = await renderBook(await loadBookContent(book, chosen.length > 0 ? chosen : [SAMPLE_RECIPE], { thumbnails: true }));
+    return c.body(new Uint8Array(pdf), 200, { 'Content-Type': 'application/pdf', 'Cache-Control': 'no-store' });
   });
 
   app.get('/books/exports/:id', async (c) => {

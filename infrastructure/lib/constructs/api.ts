@@ -46,13 +46,14 @@ export class ApiConstruct extends Construct {
       resources: [`arn:${stack.partition}:ses:${stack.region}:${stack.account}:identity/*`],
     });
 
+    const pdfModules = ['pdfmake', '@fontsource/lora', '@fontsource/playfair-display', '@fontsource/caveat'];
     this.exportFn = new NodejsFunction(this, 'BookExportFn', {
       ...functionDefaults(this, 'BookExportFn', 'book/lambda.ts', BOOK_EXPORT_FUNCTION_NAME),
       memorySize: 2048,
       timeout: Duration.minutes(5),
       reservedConcurrentExecutions: BOOK_EXPORT_RESERVED_CONCURRENCY,
       environment,
-      bundling: { minify: true, sourceMap: true, externalModules: [], nodeModules: ['pdfmake', '@fontsource/lora', '@fontsource/playfair-display', '@fontsource/caveat'] },
+      bundling: { minify: true, sourceMap: true, externalModules: [], nodeModules: pdfModules },
     });
     table.grantReadWriteData(this.exportFn);
     photosBucket.grantRead(this.exportFn, 'photos/*');
@@ -60,11 +61,11 @@ export class ApiConstruct extends Construct {
 
     this.fn = new NodejsFunction(this, 'Fn', {
       ...functionDefaults(this, 'Fn', 'lambda.ts', API_FUNCTION_NAME),
-      memorySize: 512,
+      memorySize: 1024,
       timeout: Duration.seconds(29),
       reservedConcurrentExecutions: API_RESERVED_CONCURRENCY,
       environment: { ...environment, BOOK_EXPORT_FUNCTION: BOOK_EXPORT_FUNCTION_NAME },
-      bundling: { minify: true, sourceMap: true, externalModules: ['pdfmake'] },
+      bundling: { minify: true, sourceMap: true, externalModules: [], nodeModules: pdfModules },
     });
     table.grantReadWriteData(this.fn);
     photosBucket.grantReadWrite(this.fn);

@@ -1,51 +1,81 @@
-import '@fontsource/caveat/700.css';
-import '@fontsource/lora/400.css';
-import '@fontsource/lora/400-italic.css';
-import '@fontsource/lora/700.css';
-import '@fontsource/playfair-display/700.css';
-import '@fontsource/roboto/400.css';
-import '@fontsource/roboto/500.css';
-import { BOOK_COLOR_HEX, BOOK_FONT_FAMILIES, HEADING_SIZE_SCALE, splitLines, type BookBorder, type BookColor, type BookFont, type RecipeSummary } from '@br/shared';
-import type { CSSProperties } from 'react';
+import type { BookInput } from '@br/shared';
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist';
+import { useEffect, useRef, useState } from 'react';
+import { apiBytes } from '../api/client.js';
 
-const SAMPLE_INGREDIENTS = ['2 cups flour', '1 cup sugar', '2 eggs', '1 stick butter, softened', '1 tsp vanilla'];
+const DEBOUNCE_MS = 600;
+const PREVIEW_WIDTH_PX = 340;
 
-function Frame({ border, color }: { border: BookBorder; color: string }) {
-  if (border === 'none') return null;
-  if (border === 'corners') {
-    const corner = (pos: CSSProperties, sides: CSSProperties): CSSProperties => ({ position: 'absolute', width: '9%', height: '7%', ...pos, ...sides });
-    const line = `2px solid ${color}`;
-    return (
-      <>
-        <span style={corner({ top: '4%', left: '4%' }, { borderTop: line, borderLeft: line })} />
-        <span style={corner({ top: '4%', right: '4%' }, { borderTop: line, borderRight: line })} />
-        <span style={corner({ bottom: '4%', left: '4%' }, { borderBottom: line, borderLeft: line })} />
-        <span style={corner({ bottom: '4%', right: '4%' }, { borderBottom: line, borderRight: line })} />
-      </>
-    );
-  }
-  const frame: CSSProperties = { position: 'absolute', inset: '4%', border: border === 'double' ? `4px double ${color}` : `1px solid ${color}` };
-  return <span style={frame} />;
-}
+export function BookPreview({ input }: { input: Omit<BookInput, 'name'> }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const latest = useRef(0);
+  const taskRef = useRef<PDFDocumentLoadingTask | null>(null);
+  const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const body = JSON.stringify(input);
 
-export function BookPreview({ font, border, color, recipe }: { font: BookFont; border: BookBorder; color: BookColor; recipe: RecipeSummary | undefined }) {
-  const fonts = BOOK_FONT_FAMILIES[font];
-  const accent = BOOK_COLOR_HEX[color];
-  const scale = HEADING_SIZE_SCALE[font];
-  const ingredients = recipe === undefined ? SAMPLE_INGREDIENTS : splitLines(recipe.ingredients).slice(0, 6);
-  const heading = (size: number): CSSProperties => ({ fontFamily: `'${fonts.heading}', serif`, fontWeight: 700, fontSize: `${size * scale}em`, lineHeight: 1.15 });
+  useEffect(() => {
+    const request = ++latest.current;
+    setLoading(true);
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const [bytes, { getDocument }] = await Promise.all([apiBytes('/books/preview', JSON.parse(body)), import('./pdfjs.js')]);
+          const task = getDocument({ data: new Uint8Array(bytes) });
+          const next = await task.promise;
+          if (request !== latest.current) return void task.destroy();
+          const old = taskRef.current;
+          taskRef.current = task;
+          setDoc(next);
+          void old?.destroy();
+          setPage((p) => Math.min(p, next.numPages));
+          setFailed(false);
+        } catch {
+          if (request === latest.current) setFailed(true);
+        } finally {
+          if (request === latest.current) setLoading(false);
+        }
+      })();
+    }, DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [body]);
 
+  useEffect(() => () => void taskRef.current?.destroy(), []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (doc === null || canvas === null) return;
+    let task: { cancel: () => void } | null = null;
+    void (async () => {
+      const pdfPage = await doc.getPage(page);
+      const base = pdfPage.getViewport({ scale: 1 });
+      const viewport = pdfPage.getViewport({ scale: (PREVIEW_WIDTH_PX / base.width) * window.devicePixelRatio });
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      const render = pdfPage.render({ canvas, viewport });
+      task = render;
+      await render.promise.catch(() => undefined);
+    })();
+    return () => task?.cancel();
+  }, [doc, page]);
+
+  const pages = doc?.numPages ?? 0;
   return (
-    <div className="book-preview" style={{ fontFamily: `'${fonts.body}', serif` }} aria-label="Preview of a recipe page">
-      <Frame border={border} color={accent} />
-      <div className="book-preview-page">
-        <div style={heading(2)}>{recipe?.title ?? 'Grandma’s Sugar Cookies'}</div>
-        {(recipe === undefined || recipe.from !== '') && <div className="book-preview-from">From {recipe?.from ?? 'Grandma'}</div>}
-        <div style={{ ...heading(1.25), color: accent, marginTop: '0.8em' }}>Ingredients</div>
-        <ul>{ingredients.map((line, i) => <li key={i}>{line}</li>)}</ul>
-        <div style={{ ...heading(1.25), color: accent, marginTop: '0.6em' }}>Steps</div>
-        <ol><li>Heat the oven and get everything out.</li><li>Mix, bake and enjoy together.</li></ol>
+    <div className="stack book-preview-wrap">
+      <div className={loading ? 'book-preview updating' : 'book-preview'}>
+        <canvas ref={canvasRef} aria-label={`Preview of page ${page}`} />
+        {doc === null && !failed && <p className="book-preview-note">Making the preview...</p>}
       </div>
+      {failed && <p className="small error">The preview could not be made. Your book will still print.</p>}
+      {pages > 0 && (
+        <div className="row book-preview-pager">
+          <button type="button" className="button quiet small" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous page</button>
+          <span className="small muted">Page {page} of {pages}</span>
+          <button type="button" className="button quiet small" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next page</button>
+        </div>
+      )}
     </div>
   );
 }

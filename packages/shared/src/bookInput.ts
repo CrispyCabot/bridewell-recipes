@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MAX_BOOK_RECIPES, MAX_NAME_LENGTH, MAX_SECTION_LENGTH, MAX_TITLE_LENGTH } from './limits.js';
-import { BookBorderSchema, BookColorSchema, BookFontSchema } from './bookTheme.js';
+import { BookBorderSchema, BookColorSchema, BookFontSchema, DEFAULT_BOOK_COLOR } from './bookTheme.js';
 import { PhotoKeySchema } from './recipeInput.js';
 
 export const BOOK_SECTIONS = ['photos', 'overview', 'quickFacts', 'equipment', 'notes', 'comments'] as const;
@@ -32,7 +32,7 @@ export const BookInputSchema = z.object({
   dedication: z.string().max(MAX_SECTION_LENGTH).default(''),
   font: BookFontSchema.default('classic'),
   border: BookBorderSchema.default('none'),
-  color: BookColorSchema.default('brick'),
+  color: BookColorSchema.default(DEFAULT_BOOK_COLOR),
 });
 
 export type BookInput = z.infer<typeof BookInputSchema>;

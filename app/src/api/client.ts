@@ -25,3 +25,14 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
 }
 
 export const errorText = (err: unknown) => (err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+
+export async function apiBytes(path: string, body: unknown): Promise<ArrayBuffer> {
+  const token = sessionToken();
+  const res = await fetch(`${getConfig().apiUrl}${path}`, {
+    method: 'POST',
+    headers: { ...(token === null ? {} : { Authorization: `Bearer ${token}` }), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new ApiError(res.status, 'request_failed', 'The preview could not be made.');
+  return res.arrayBuffer();
+}

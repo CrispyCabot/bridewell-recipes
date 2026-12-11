@@ -1,4 +1,4 @@
-import { BOOK_BORDER_LABELS, BOOK_BORDERS, BOOK_COLOR_HEX, BOOK_COLOR_LABELS, BOOK_COLORS, BOOK_FONT_LABELS, BOOK_FONTS, BOOK_SECTION_LABELS, BOOK_SECTIONS, type Book, type BookInput, type BookSection, type BookSort, type RecipeSummary } from '@br/shared';
+import { BOOK_BORDER_LABELS, BOOK_BORDERS, BOOK_COLOR_PRESETS, BOOK_FONT_LABELS, BOOK_FONTS, BOOK_PREVIEW_RECIPES, BOOK_SECTION_LABELS, BOOK_SECTIONS, type Book, type BookInput, type BookSection, type BookSort, type RecipeSummary } from '@br/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
@@ -14,6 +14,8 @@ import type { PhotoChoice } from '../photos/PhotoChoice.js';
 
 type Settings = Omit<BookInput, 'coverPhoto'>;
 
+const PRINT_SERVICE_URL = 'https://www.lulu.com/create/cookbooks';
+
 const NEW_BOOK: Settings = {
   name: `Family cookbook ${new Date().getFullYear()}`,
   recipeIds: [],
@@ -26,8 +28,10 @@ const NEW_BOOK: Settings = {
   dedication: '',
   font: 'classic',
   border: 'none',
-  color: 'brick',
+  color: BOOK_COLOR_PRESETS[0]?.hex ?? '#9a3412',
 };
+
+const sameColor = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 const SORTS: [BookSort, string][] = [['person', 'By person'], ['title', 'A to Z'], ['custom', 'My own order']];
 
@@ -188,14 +192,20 @@ function BookForm({ book, canEdit, recipes }: { book: Book | null; canEdit: bool
           {BOOK_BORDERS.map((b) => <button type="button" key={b} className={settings.border === b ? 'chip on' : 'chip'} onClick={() => update({ border: b })}>{BOOK_BORDER_LABELS[b]}</button>)}
         </div>
         <p className="small muted">Color</p>
-        <div className="chips">
-          {BOOK_COLORS.map((c) => (
-            <button type="button" key={c} className={settings.color === c ? 'chip on' : 'chip'} onClick={() => update({ color: c })}>
-              <span className="swatch" style={{ background: BOOK_COLOR_HEX[c] }} />{BOOK_COLOR_LABELS[c]}
-            </button>
+        <div className="swatches">
+          {BOOK_COLOR_PRESETS.map((c) => (
+            <button type="button" key={c.hex} title={c.name} aria-label={c.name} aria-pressed={sameColor(settings.color, c.hex)}
+              className={sameColor(settings.color, c.hex) ? 'swatch-button on' : 'swatch-button'} style={{ background: c.hex }} onClick={() => update({ color: c.hex })} />
           ))}
+          <label className="color-picker small">
+            <input type="color" value={settings.color} onChange={(e) => update({ color: e.target.value })} />
+            Any color
+          </label>
         </div>
-        <BookPreview font={settings.font} border={settings.border} color={settings.color} recipe={byId.get(chosen[0] ?? '')} />
+
+        <h2>Preview</h2>
+        <p className="small muted">The real pages, made the same way as the PDF. It shows the first {BOOK_PREVIEW_RECIPES} recipes and updates as you change things.</p>
+        <BookPreview input={{ ...settings, recipeIds: chosen, coverPhoto: cover?.key ?? null }} />
       </fieldset>
 
       <ErrorNote error={error} />
@@ -214,6 +224,10 @@ function BookForm({ book, canEdit, recipes }: { book: Book | null; canEdit: bool
           <>
             <p><strong>Your book is ready</strong>{job.pageCount !== null && ` (${job.pageCount} pages, Letter size)`}.</p>
             <button type="button" className="button" onClick={() => void openExternal(job.url ?? '')}>Open the PDF</button>
+            <p className="small muted">
+              To get it printed and bound as a real book, upload the PDF to <a href={PRINT_SERVICE_URL} onClick={(e) => { e.preventDefault(); void openExternal(PRINT_SERVICE_URL); }}>Lulu's cookbook printing</a>.
+              Pick US Letter (8.5 x 11 in), coil bound so it lies flat or hardcover, and design the outside cover on their site.
+            </p>
           </>
         )}
         {job !== null && job.status !== 'working' && <button type="button" className="button quiet" onClick={exporter.reset}>Make it again</button>}
