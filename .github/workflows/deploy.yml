@@ -107,7 +107,11 @@ jobs:
           name: bridewell-recipes-android
           path: app/android/app/build/outputs/apk/debug/app-debug.apk
       - name: Check the APK is signed with the shared key
+        if: ${{ env.ANDROID_KEYSTORE_PATH != '' }}
         run: scripts/verify-apk-signing.sh
+      - name: Warn about the signing key
+        if: ${{ env.ANDROID_KEYSTORE_PATH == '' }}
+        run: echo "::warning::The ANDROID_DEBUG_KEYSTORE secret is not set, so each new APK must be uninstalled before the next one installs."
       - name: Use the Play upload key
         # The base64 keystore in the ANDROID_UPLOAD_KEYSTORE secret. Without it, a throwaway key
         # still proves the signed bundle builds, and that bundle is never published.
