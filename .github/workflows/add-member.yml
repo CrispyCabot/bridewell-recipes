@@ -29,12 +29,9 @@ jobs:
     steps:
       # The repo is public, so the email, name and sign-in link never reach the log.
       - name: Hide the inputs
-        env:
-          EMAIL: ${{ inputs.email }}
-          NAME: ${{ inputs.name }}
         run: |
-          echo "::add-mask::$EMAIL"
-          echo "::add-mask::$NAME"
+          echo "::add-mask::$(jq -r .inputs.email "$GITHUB_EVENT_PATH")"
+          echo "::add-mask::$(jq -r .inputs.name "$GITHUB_EVENT_PATH")"
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
