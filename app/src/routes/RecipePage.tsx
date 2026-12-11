@@ -64,7 +64,10 @@ export function RecipePage() {
   return (
     <main className="page">
       <article className="recipe-body">
-        <h1>{recipe.title}</h1>
+        <div className="spread">
+          <h1>{recipe.title}</h1>
+          {canEdit && <Link to={`/recipes/${recipe.id}/edit`} className="button secondary no-print">Edit recipe</Link>}
+        </div>
         {recipe.from !== '' && <p className="muted">From {recipe.from}</p>}
         {recipe.mainPhoto !== null && <img className="hero" src={recipe.mainPhoto.url} alt={recipe.title} />}
         {recipe.overview.trim() !== '' && <RichText text={recipe.overview} />}
@@ -110,7 +113,6 @@ export function RecipePage() {
         )}
         {canEdit && (
           <div className="row">
-            <Link to={`/recipes/${recipe.id}/edit`} className="button quiet">Edit recipe</Link>
             <button
               type="button"
               className="button danger"
