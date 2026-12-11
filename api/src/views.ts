@@ -1,5 +1,5 @@
 import type { Book, Member, Me, ReactionCount, Recipe, RecipeComment, RecipeSummary } from '@br/shared';
-import { REACTION_KINDS } from '@br/shared';
+import { bookTheme, REACTION_KINDS } from '@br/shared';
 import type { BookItem } from './db/BookItem.js';
 import type { CommentItem } from './db/CommentItem.js';
 import type { MemberItem } from './db/MemberItem.js';
@@ -84,5 +84,5 @@ export function toComment(c: CommentItem, reactions: ReactionItem[], names: Name
 }
 
 export function toBook(b: BookItem, names: Names): Book {
-  return { ...b, coverPhoto: photoOf(b.coverPhoto), createdByName: nameOf(names, b.createdById, b.createdByName) };
+  return { ...b, ...bookTheme(b), coverPhoto: photoOf(b.coverPhoto), createdByName: nameOf(names, b.createdById, b.createdByName) };
 }

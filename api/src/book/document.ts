@@ -1,4 +1,4 @@
-import { listBlocks, MAX_COMMENTS_PER_RECIPE_IN_BOOK, richBlocks, type BookSection, type RichBlock, type RichRun } from '@br/shared';
+import { BOOK_COLOR_HEX, BOOK_FONT_FAMILIES, bookTheme, HEADING_SIZE_SCALE, listBlocks, MAX_COMMENTS_PER_RECIPE_IN_BOOK, richBlocks, type BookBorder, type BookSection, type RichBlock, type RichRun } from '@br/shared';
 import { thumbKeyOf } from '@br/shared';
 import type { RecipeItem } from '../db/RecipeItem.js';
 import type { BookContent } from './BookContent.js';
@@ -94,24 +94,54 @@ export function bookDocument(content: BookContent, onPageCount: (pages: number) 
 
   const recipes = content.recipes.flatMap((r, i) => recipeNodes(r, content, i));
 
+  const theme = bookTheme(book);
+  const fonts = BOOK_FONT_FAMILIES[theme.font];
+  const accent = BOOK_COLOR_HEX[theme.color];
+  const scale = HEADING_SIZE_SCALE[theme.font];
+  const headingStyle = (fontSize: number, extra: Record<string, unknown> = {}) => ({ font: fonts.heading, fontSize: Math.round(fontSize * scale), bold: true, ...extra });
+
   return {
     pageSize: 'LETTER',
     pageMargins: [60, 60, 60, 60],
     info: { title: book.coverTitle },
     content: [...cover, ...front, { text: '', pageBreak: 'before' }, ...recipes],
+    background: (_page: number, size: { width: number; height: number }) => pageBorder(theme.border, accent, size),
     footer: (page: number, pages: number) => {
       onPageCount(pages);
-      return page === 1 ? '' : { text: String(page), alignment: 'center', fontSize: 10, color: '#6b5e55', margin: [0, 20, 0, 0] };
+      return page === 1 ? '' : { text: String(page), alignment: 'center', fontSize: 10, color: '#6b5e55', margin: [0, 14, 0, 0] };
     },
-    defaultStyle: { font: 'Roboto', fontSize: 12, lineHeight: 1.25, color: '#2b211c' },
+    defaultStyle: { font: fonts.body, fontSize: 12, lineHeight: 1.25, color: '#2b211c' },
     styles: {
-      cover: { fontSize: 34, bold: true, alignment: 'center' },
+      cover: headingStyle(34, { alignment: 'center', color: accent }),
       coverYear: { fontSize: 20, alignment: 'center', margin: [0, 20, 0, 0] },
       dedication: { fontSize: 15, italics: true, alignment: 'center' },
-      title: { fontSize: 24, bold: true, margin: [0, 0, 0, 4] },
+      title: headingStyle(24, { margin: [0, 0, 0, 4] }),
       from: { fontSize: 13, italics: true, color: '#6b5e55', margin: [0, 0, 0, 10] },
       facts: { fontSize: 12, bold: true, margin: [0, 2, 0, 10] },
-      section: { fontSize: 15, bold: true, color: '#9a3412', margin: [0, 10, 0, 4] },
+      section: headingStyle(15, { color: accent, margin: [0, 10, 0, 4] }),
     },
   };
+}
+
+function pageBorder(border: BookBorder, color: string, size: { width: number; height: number }): Node {
+  const inset = 24;
+  const w = size.width - inset * 2;
+  const h = size.height - inset * 2;
+  const rect = (pad: number, lineWidth: number) => ({ type: 'rect', x: inset + pad, y: inset + pad, w: w - pad * 2, h: h - pad * 2, lineWidth, lineColor: color });
+  if (border === 'line') return { canvas: [rect(0, 1)] };
+  if (border === 'double') return { canvas: [rect(0, 1.5), rect(5, 0.75)] };
+  if (border === 'corners') {
+    const len = 50;
+    const line = (x1: number, y1: number, x2: number, y2: number) => ({ type: 'line', x1, y1, x2, y2, lineWidth: 2, lineColor: color });
+    const [l, t, r, b] = [inset, inset, size.width - inset, size.height - inset];
+    return {
+      canvas: [
+        line(l, t, l + len, t), line(l, t, l, t + len),
+        line(r, t, r - len, t), line(r, t, r, t + len),
+        line(l, b, l + len, b), line(l, b, l, b - len),
+        line(r, b, r - len, b), line(r, b, r, b - len),
+      ],
+    };
+  }
+  return '';
 }

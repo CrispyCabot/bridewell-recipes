@@ -1,4 +1,5 @@
 export * from './bookInput.js';
+export * from './bookTheme.js';
 export * from './comment.js';
 export * from './limits.js';
 export * from './lines.js';

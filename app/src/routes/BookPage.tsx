@@ -1,9 +1,10 @@
-import { BOOK_SECTION_LABELS, BOOK_SECTIONS, type Book, type BookInput, type BookSection, type BookSort, type RecipeSummary } from '@br/shared';
+import { BOOK_BORDER_LABELS, BOOK_BORDERS, BOOK_COLOR_HEX, BOOK_COLOR_LABELS, BOOK_COLORS, BOOK_FONT_LABELS, BOOK_FONTS, BOOK_SECTION_LABELS, BOOK_SECTIONS, type Book, type BookInput, type BookSection, type BookSort, type RecipeSummary } from '@br/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { api } from '../api/client.js';
 import { keys, useBook, useRecipes } from '../api/queries.js';
+import { BookPreview } from '../books/BookPreview.js';
 import { useExport } from '../books/useExport.js';
 import { ErrorNote } from '../components/ErrorNote.js';
 import { Loading } from '../components/Loading.js';
@@ -23,6 +24,9 @@ const NEW_BOOK: Settings = {
   tableOfContents: true,
   newPagePerRecipe: true,
   dedication: '',
+  font: 'classic',
+  border: 'none',
+  color: 'brick',
 };
 
 const SORTS: [BookSort, string][] = [['person', 'By person'], ['title', 'A to Z'], ['custom', 'My own order']];
@@ -173,6 +177,25 @@ function BookForm({ book, canEdit, recipes }: { book: Book | null; canEdit: bool
         )}
         <label className="field">Dedication<span className="hint">Optional. A page near the front, like "For Grandma, who taught us all".</span></label>
         <textarea rows={3} value={settings.dedication} onChange={(e) => update({ dedication: e.target.value })} />
+
+        <h2>Look</h2>
+        <p className="small muted">Fonts</p>
+        <div className="chips">
+          {BOOK_FONTS.map((f) => <button type="button" key={f} className={settings.font === f ? 'chip on' : 'chip'} onClick={() => update({ font: f })}>{BOOK_FONT_LABELS[f]}</button>)}
+        </div>
+        <p className="small muted">Page border</p>
+        <div className="chips">
+          {BOOK_BORDERS.map((b) => <button type="button" key={b} className={settings.border === b ? 'chip on' : 'chip'} onClick={() => update({ border: b })}>{BOOK_BORDER_LABELS[b]}</button>)}
+        </div>
+        <p className="small muted">Color</p>
+        <div className="chips">
+          {BOOK_COLORS.map((c) => (
+            <button type="button" key={c} className={settings.color === c ? 'chip on' : 'chip'} onClick={() => update({ color: c })}>
+              <span className="swatch" style={{ background: BOOK_COLOR_HEX[c] }} />{BOOK_COLOR_LABELS[c]}
+            </button>
+          ))}
+        </div>
+        <BookPreview font={settings.font} border={settings.border} color={settings.color} recipe={byId.get(chosen[0] ?? '')} />
       </fieldset>
 
       <ErrorNote error={error} />

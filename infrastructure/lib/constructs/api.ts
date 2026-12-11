@@ -52,7 +52,7 @@ export class ApiConstruct extends Construct {
       timeout: Duration.minutes(5),
       reservedConcurrentExecutions: BOOK_EXPORT_RESERVED_CONCURRENCY,
       environment,
-      bundling: { minify: true, sourceMap: true, externalModules: [], nodeModules: ['pdfmake'] },
+      bundling: { minify: true, sourceMap: true, externalModules: [], nodeModules: ['pdfmake', '@fontsource/lora', '@fontsource/playfair-display', '@fontsource/caveat'] },
     });
     table.grantReadWriteData(this.exportFn);
     photosBucket.grantRead(this.exportFn, 'photos/*');
