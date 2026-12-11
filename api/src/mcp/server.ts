@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import { MAX_COMMENT_LENGTH, MAX_SECTION_LENGTH, MAX_SHORT_TEXT_LENGTH, MAX_TITLE_LENGTH, type Recipe, type RecipeDetail, type RecipeSummary } from '@br/shared';
+import { MAX_COMMENT_LENGTH, MAX_SECTION_LENGTH, MAX_SHORT_TEXT_LENGTH, MAX_TITLE_LENGTH, RECIPE_TYPES, type Recipe, type RecipeDetail, type RecipeSummary } from '@br/shared';
 import { z } from 'zod';
 
 export type ApiCaller = (path: string, init?: { method?: string; body?: unknown }) => Promise<Response>;
@@ -35,9 +35,10 @@ const shortText = (description: string) => z.string().max(MAX_SHORT_TEXT_LENGTH)
 const recipeFields = {
   from: shortText('Whose recipe it is, like "Grandma" or "Aunt Sandy". Defaults to the person adding it.'),
   overview: longText('A short introduction or story about the recipe.'),
+  type: z.enum(RECIPE_TYPES).optional().describe('What kind of dish it is.'),
   serves: shortText('How many it serves, like "8".'),
-  prepTime: shortText('Prep time, like "20 minutes".'),
-  cookTime: shortText('Cook time, like "1 hour".'),
+  prepTime: shortText('Hands-on prep time, like "20 minutes".'),
+  cookTime: shortText('Time cooking with little attention (oven, stove, crock pot), like "6 hours on low".'),
   ingredients: longText('One ingredient per line. A line ending in a colon, like "For the frosting:", is a sub-heading.'),
   steps: longText('One step per line, without numbers; the site numbers them.'),
   equipment: longText('Optional special equipment, one per line.'),
@@ -49,6 +50,7 @@ function editable(recipe: Recipe) {
     title: recipe.title,
     from: recipe.from,
     overview: recipe.overview,
+    type: recipe.type,
     serves: recipe.serves,
     prepTime: recipe.prepTime,
     cookTime: recipe.cookTime,

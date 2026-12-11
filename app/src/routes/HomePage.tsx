@@ -1,4 +1,4 @@
-import { recipeSearchText } from '@br/shared';
+import { RECIPE_TYPES, recipeSearchText } from '@br/shared';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useRecipes } from '../api/queries.js';
@@ -12,6 +12,7 @@ export function HomePage() {
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState('');
   const from = params.get('from');
+  const type = params.get('type');
 
   const froms = useMemo(() => [...new Set((recipes.data ?? []).map((r) => r.from).filter((f) => f !== ''))].sort(), [recipes.data]);
   const shown = useMemo(() => {
@@ -19,11 +20,18 @@ export function HomePage() {
     return (recipes.data ?? []).filter(
       (r) =>
         (from === null || r.from === from) &&
-        words.every((w) => recipeSearchText([r.title, r.from, r.overview, r.ingredients, r.createdByName]).includes(w)),
+        (type === null || r.type === type) &&
+        words.every((w) => recipeSearchText([r.title, r.from, r.type, r.overview, r.ingredients, r.createdByName]).includes(w)),
     );
-  }, [recipes.data, query, from]);
+  }, [recipes.data, query, from, type]);
+  const types = useMemo(() => RECIPE_TYPES.filter((t) => (recipes.data ?? []).some((r) => r.type === t)), [recipes.data]);
 
-  const pickFrom = (value: string | null) => setParams(value === null ? {} : { from: value }, { replace: true });
+  const pick = (key: 'from' | 'type', value: string | null) => {
+    const next = new URLSearchParams(params);
+    if (value === null) next.delete(key);
+    else next.set(key, value);
+    setParams(next, { replace: true });
+  };
 
   return (
     <main className="page stack">
@@ -38,13 +46,24 @@ export function HomePage() {
         <Link to="/recipes/new" className="button">+ Add a recipe</Link>
       </div>
       <input type="search" className="search" placeholder="Search recipes or ingredients" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search recipes" />
+      {types.length > 1 && (
+        <div>
+          <p className="small muted" style={{ marginBottom: '0.4rem' }}>Type</p>
+          <div className="chips">
+            <button type="button" className={type === null ? 'chip on' : 'chip'} onClick={() => pick('type', null)}>All</button>
+            {types.map((t) => (
+              <button type="button" key={t} className={type === t ? 'chip on' : 'chip'} onClick={() => pick('type', t)}>{t}</button>
+            ))}
+          </div>
+        </div>
+      )}
       {froms.length > 1 && (
         <div>
           <p className="small muted" style={{ marginBottom: '0.4rem' }}>Whose recipe</p>
           <div className="chips">
-            <button type="button" className={from === null ? 'chip on' : 'chip'} onClick={() => pickFrom(null)}>Everyone</button>
+            <button type="button" className={from === null ? 'chip on' : 'chip'} onClick={() => pick('from', null)}>Everyone</button>
             {froms.map((f) => (
-              <button type="button" key={f} className={from === f ? 'chip on' : 'chip'} onClick={() => pickFrom(f)}>{f}</button>
+              <button type="button" key={f} className={from === f ? 'chip on' : 'chip'} onClick={() => pick('from', f)}>{f}</button>
             ))}
           </div>
         </div>

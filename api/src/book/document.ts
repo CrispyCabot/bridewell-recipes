@@ -44,6 +44,7 @@ function recipeNodes(recipe: RecipeItem, content: BookContent, index: number): N
   if (has('overview') && recipe.overview.trim() !== '') nodes.push(...blocks(richBlocks(recipe.overview)));
 
   const facts = [
+    ['Type', recipe.type],
     ['Serves', recipe.serves],
     ['Prep', recipe.prepTime],
     ['Cook', recipe.cookTime],

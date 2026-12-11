@@ -13,7 +13,7 @@ import { notifyComment, notifyNewRecipe } from '../notify/notify.js';
 import { reactionCounts, toComment, toRecipe, toSummary } from '../views.js';
 
 const matches = (r: RecipeItem, words: string[]) => {
-  const haystack = recipeSearchText([r.title, r.from, r.overview, r.ingredients, r.notes, r.createdByName]);
+  const haystack = recipeSearchText([r.title, r.from, r.type ?? '', r.overview, r.ingredients, r.notes, r.createdByName]);
   return words.every((w) => haystack.includes(w));
 };
 

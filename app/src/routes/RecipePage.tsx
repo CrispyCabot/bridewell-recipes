@@ -55,6 +55,7 @@ export function RecipePage() {
 
   const { recipe, comments, reactions, madeBy, canEdit } = detail.data;
   const facts = [
+    ['Type', recipe.type],
     ['Serves', recipe.serves],
     ['Prep', recipe.prepTime],
     ['Cook', recipe.cookTime],

@@ -3,6 +3,8 @@ import { MAX_EXTRA_PHOTOS, MAX_SECTION_LENGTH, MAX_SHORT_TEXT_LENGTH, MAX_TITLE_
 
 export const PhotoKeySchema = z.string().regex(/^photos\/[a-z0-9-]+\.jpg$/);
 
+export const RECIPE_TYPES = ['Appetizer', 'Entree', 'Side', 'Dessert', 'Breakfast', 'Drink'] as const;
+
 const shortText = z.string().trim().max(MAX_SHORT_TEXT_LENGTH).default('');
 const section = z.string().max(MAX_SECTION_LENGTH).default('');
 
@@ -10,6 +12,7 @@ export const RecipeInputSchema = z.object({
   title: z.string().trim().min(1).max(MAX_TITLE_LENGTH),
   from: shortText,
   overview: section,
+  type: z.enum(RECIPE_TYPES).or(z.literal('')).default(''),
   serves: shortText,
   prepTime: shortText,
   cookTime: shortText,

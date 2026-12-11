@@ -18,6 +18,11 @@ Read `CrispyCabot/agent-rules/CLAUDE.md` for the global coding rules. In short: 
 - `app` (`@br/app`): React 19 + Vite + react-router + TanStack Query, wrapped by Capacitor for Android (`dev.chrisbridewell.bridewellrecipes`).
 - `scripts`: `add-member.ts` and `sample-recipes.ts` run against the live stack with local AWS credentials; `write-dev-env.mjs` writes the local env files.
 
+## Recipes
+
+- Each recipe has an optional type from `RECIPE_TYPES` in `packages/shared/src/recipeInput.ts`; older recipes stored before it read back as `''`. The recipe list shows a Type filter once two types are in use.
+- Prep time is hands-on time; cook time is the mostly unattended oven, stove or slow cooker time. Both are free text.
+
 ## Sign-in
 
 - No Cognito. Family members are added by an admin and get a one-use invite link (120 days). Opening it signs them in for a year, sliding. On a new device they get a 6-digit code by email (15 minutes, 5 tries, 5 codes an hour).

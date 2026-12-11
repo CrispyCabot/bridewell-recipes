@@ -1,4 +1,4 @@
-import { MAX_EXTRA_PHOTOS, parseRecipeText, type Recipe, type RecipeInput } from '@br/shared';
+import { MAX_EXTRA_PHOTOS, RECIPE_TYPES, parseRecipeText, type Recipe, type RecipeInput } from '@br/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -13,11 +13,11 @@ import type { PhotoChoice } from '../photos/PhotoChoice.js';
 
 type Draft = Omit<RecipeInput, 'mainPhoto' | 'extraPhotos'>;
 
-const EMPTY: Draft = { title: '', from: '', overview: '', serves: '', prepTime: '', cookTime: '', ingredients: '', steps: '', equipment: '', notes: '' };
+const EMPTY: Draft = { title: '', from: '', overview: '', type: '', serves: '', prepTime: '', cookTime: '', ingredients: '', steps: '', equipment: '', notes: '' };
 
 function draftOf(recipe: Recipe): Draft {
-  const { title, from, overview, serves, prepTime, cookTime, ingredients, steps, equipment, notes } = recipe;
-  return { title, from, overview, serves, prepTime, cookTime, ingredients, steps, equipment, notes };
+  const { title, from, overview, type, serves, prepTime, cookTime, ingredients, steps, equipment, notes } = recipe;
+  return { title, from, overview, type, serves, prepTime, cookTime, ingredients, steps, equipment, notes };
 }
 
 function PastePanel({ onParsed }: { onParsed: (d: Partial<Draft>) => void }) {
@@ -114,10 +114,17 @@ function RecipeForm({ recipe }: { recipe: Recipe | null }) {
         </label>
         <FormattedTextArea value={draft.overview} onChange={set('overview')} rows={3} />
 
-        <div className="row">
+        <div className="row" style={{ alignItems: 'end' }}>
+          <label className="field" style={{ flex: '1 1 8rem' }}>
+            Type
+            <select value={draft.type} onChange={(e) => set('type')(e.target.value)}>
+              <option value="">Choose one</option>
+              {RECIPE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </label>
           <label className="field" style={{ flex: '1 1 8rem' }}>Serves<input maxLength={100} {...text('serves')} /></label>
-          <label className="field" style={{ flex: '1 1 8rem' }}>Prep time<input maxLength={100} {...text('prepTime')} /></label>
-          <label className="field" style={{ flex: '1 1 8rem' }}>Cook time<input maxLength={100} {...text('cookTime')} /></label>
+          <label className="field" style={{ flex: '1 1 8rem' }}>Prep time<span className="hint">Hands-on time: chopping, mixing</span><input maxLength={100} placeholder="20 minutes" {...text('prepTime')} /></label>
+          <label className="field" style={{ flex: '1 1 8rem' }}>Cook time<span className="hint">Time in the oven, on the stove or in the crock pot</span><input maxLength={100} placeholder="6 hours on low" {...text('cookTime')} /></label>
         </div>
 
         <label className="field">
