@@ -1,0 +1,57 @@
+name: Add family member
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: Their email address
+        required: true
+      name:
+        description: Their name as the family sees it (defaults to the start of the email)
+        required: false
+      admin:
+        description: Make them an admin
+        type: boolean
+        default: false
+      email_invite:
+        description: Email them the sign-in link (needs SES production access and the custom domain)
+        type: boolean
+        default: false
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      # The repo is public, so the email, name and sign-in link never reach the log.
+      - name: Hide the inputs
+        env:
+          EMAIL: ${{ inputs.email }}
+          NAME: ${{ inputs.name }}
+        run: |
+          echo "::add-mask::$EMAIL"
+          [ -n "$NAME" ] && echo "::add-mask::$NAME" || true
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Add them
+        env:
+          EMAIL: ${{ inputs.email }}
+          NAME: ${{ inputs.name }}
+          ADMIN: ${{ inputs.admin }}
+          EMAIL_INVITE: ${{ inputs.email_invite }}
+        run: |
+          args=(--email "$EMAIL" --hide-link)
+          [ -n "$NAME" ] && args+=(--name "$NAME")
+          [ "$ADMIN" = "true" ] && args+=(--admin)
+          [ "$EMAIL_INVITE" = "true" ] && args+=(--email-invite)
+          npx tsx scripts/add-member.ts "${args[@]}"
+          echo "Added. Get their sign-in link from the Family page in the app." >> "$GITHUB_STEP_SUMMARY"

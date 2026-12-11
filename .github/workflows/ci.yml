@@ -44,6 +44,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
       - run: npm ci
       - name: Use the shared signing key
         # The base64 keystore in the ANDROID_DEBUG_KEYSTORE secret, shared by every app so each APK updates the last.

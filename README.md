@@ -24,10 +24,12 @@ Every push to main deploys. Until the custom domain is on, the site is at the `W
 ## Adding the first admin
 
 ```bash
-npm run add-member -- --admin --name "Your Name" --email you@example.com
+npm run add-member -- --email you@example.com --admin
 ```
 
-It prints a one-use sign-in link. After that, add everyone else from the Family page in the app.
+It prints a one-use sign-in link. `--name "Their Name"` sets the name the family sees (it defaults to the start of the email, and can be changed later in the app), and `--email-invite` also emails the link. Running it again for someone already added gives them a fresh link.
+
+Everyone else can be added from the Family page in the app, or from GitHub: Actions > "Add family member" > Run workflow. The workflow never prints the email, name or link, because the repo is public; get the link from the Family page, or tick "Email them the sign-in link".
 
 ## Email
 

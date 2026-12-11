@@ -1,20 +1,40 @@
 import { parseArgs } from 'node:util';
+import { DOMAIN_NAME } from '../infrastructure/lib/domain.js';
 import { useLiveStack } from './stackOutputs.js';
 
 const { values } = parseArgs({
-  options: { name: { type: 'string' }, email: { type: 'string' }, admin: { type: 'boolean', default: false } },
+  options: {
+    email: { type: 'string' },
+    name: { type: 'string' },
+    admin: { type: 'boolean', default: false },
+    'email-invite': { type: 'boolean', default: false },
+    'hide-link': { type: 'boolean', default: false },
+  },
 });
-if (values.name === undefined || values.email === undefined) {
-  console.error('Usage: npm run add-member -- --name "Your Name" --email you@example.com [--admin]');
+if (values.email === undefined) {
+  console.error('Usage: npm run add-member -- --email person@example.com [--name "Their Name"] [--admin]');
   process.exit(1);
 }
 
 useLiveStack();
+if (values['email-invite']) process.env.MAIL_DOMAIN = DOMAIN_NAME;
 const { MemberInputSchema } = await import('@br/shared');
-const { createMember, findMemberByEmail } = await import('../api/src/db/members.js');
+const { createMember, findMemberByEmail, listMembers, updateMember } = await import('../api/src/db/members.js');
 const { inviteMember } = await import('../api/src/routes/admin.js');
 
-const input = MemberInputSchema.parse({ name: values.name, email: values.email, role: values.admin ? 'admin' : 'member' });
-const member = (await findMemberByEmail(input.email)) ?? (await createMember(input));
-const invite = await inviteMember(member, member.name, { sendEmail: false, recipeId: null });
-console.log(`${member.name} (${member.role}): open this link to sign in. It works once.\n${invite.url}`);
+const email = values.email.trim().toLowerCase();
+const name = values.name?.trim() || email.split('@')[0] || email;
+const input = MemberInputSchema.parse({ name, email, role: values.admin ? 'admin' : 'member' });
+
+const existing = await findMemberByEmail(input.email);
+const member = existing === null
+  ? await createMember(input)
+  : values.admin && existing.role !== 'admin'
+    ? await updateMember(existing, { role: 'admin' })
+    : existing;
+
+const inviter = (await listMembers()).find((m) => m.role === 'admin' && m.id !== member.id)?.name ?? 'Chris';
+const invite = await inviteMember(member, inviter, { sendEmail: values['email-invite'], recipeId: null });
+console.log(`${existing === null ? 'Added' : 'Already a member:'} ${member.name}${member.role === 'admin' ? ' (admin)' : ''}.`);
+if (values['email-invite']) console.log(invite.emailed ? 'Invite emailed.' : 'The invite email could not be sent.');
+if (!values['hide-link']) console.log(`Sign-in link (works once):\n${invite.url}`);

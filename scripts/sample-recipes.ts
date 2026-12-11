@@ -54,7 +54,7 @@ if (action === 'remove') {
 } else {
   const author = (await listMembers()).find((m) => m.role === 'admin');
   if (author === undefined) {
-    console.error('Add yourself first: npm run add-member -- --admin --name "Your Name" --email you@example.com');
+    console.error('Add yourself first: npm run add-member -- --email you@example.com --admin');
     process.exit(1);
   }
   for (const sample of SAMPLES) await createRecipe(RecipeInputSchema.parse(sample), author, true);
