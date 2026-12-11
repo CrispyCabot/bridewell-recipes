@@ -185,7 +185,7 @@ function BookForm({ book, canEdit, recipes }: { book: Book | null; canEdit: bool
             {canEdit && <button type="button" className="button quiet" disabled={busy} onClick={() => void run(async () => { const saved = await save(); if (book === null) void navigate(`/books/${saved.id}`, { replace: true }); })}>Save without printing</button>}
           </div>
         )}
-        {job?.status === 'working' && <p>Making your book. This can take a minute for a big book...</p>}
+        {job?.status === 'working' && <p>Making your book. A few recipes take a few seconds; a big book with photos can take a minute.</p>}
         {job?.status === 'failed' && <p className="error">The book could not be made. Please try again.</p>}
         {job?.status === 'done' && job.url !== null && (
           <>

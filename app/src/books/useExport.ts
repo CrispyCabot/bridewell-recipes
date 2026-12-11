@@ -9,7 +9,7 @@ export function useExport() {
     if (job === null || job.status !== 'working') return;
     const timer = window.setTimeout(() => {
       void api<{ export: BookExport }>(`/books/exports/${job.id}`).then((r) => setJob(r.export)).catch(() => setJob({ ...job, status: 'failed' }));
-    }, 2500);
+    }, 1000);
     return () => window.clearTimeout(timer);
   }, [job]);
 
