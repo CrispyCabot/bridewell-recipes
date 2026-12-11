@@ -21,6 +21,7 @@ Read `CrispyCabot/agent-rules/CLAUDE.md` for the global coding rules. In short: 
 ## Recipes
 
 - Each recipe has an optional type from `RECIPE_TYPES` in `packages/shared/src/recipeInput.ts`; older recipes stored before it read back as `''`. The recipe list shows a Type filter once two types are in use.
+- Tools and equipment (`equipment`) come before ingredients on the form, the recipe page and in books.
 - Prep time is hands-on time; cook time is the mostly unattended oven, stove or slow cooker time. Both are free text.
 
 ## Sign-in

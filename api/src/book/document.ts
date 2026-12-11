@@ -53,9 +53,9 @@ function recipeNodes(recipe: RecipeItem, content: BookContent, index: number): N
     nodes.push({ text: facts.map(([k, v]) => `${k}: ${v}`).join('     '), style: 'facts' });
   }
 
+  if (has('equipment') && recipe.equipment.trim() !== '') nodes.push(heading('Tools and equipment'), ...blocks(richBlocks(recipe.equipment)));
   if (recipe.ingredients.trim() !== '') nodes.push(heading('Ingredients'), ...blocks(listBlocks(recipe.ingredients, 'bullets')));
   if (recipe.steps.trim() !== '') nodes.push(heading('Steps'), ...blocks(listBlocks(recipe.steps, 'numbers')));
-  if (has('equipment') && recipe.equipment.trim() !== '') nodes.push(heading('Equipment'), ...blocks(richBlocks(recipe.equipment)));
   if (has('notes') && recipe.notes.trim() !== '') nodes.push(heading('Notes and tips'), ...blocks(richBlocks(recipe.notes)));
 
   if (has('photos') && recipe.extraPhotos.length > 0) {

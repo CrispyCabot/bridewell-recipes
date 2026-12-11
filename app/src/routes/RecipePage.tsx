@@ -70,9 +70,9 @@ export function RecipePage() {
         {recipe.overview.trim() !== '' && <RichText text={recipe.overview} />}
         {facts.length > 0 && <div className="facts">{facts.map(([k, v]) => <span key={k}>{k}: {v}</span>)}</div>}
 
+        {recipe.equipment.trim() !== '' && (<><h2>Tools and equipment</h2><RichText text={recipe.equipment} /></>)}
         {recipe.ingredients.trim() !== '' && (<><h2>Ingredients</h2><ListText text={recipe.ingredients} numbered={false} /></>)}
         {recipe.steps.trim() !== '' && (<><h2>Steps</h2><ListText text={recipe.steps} numbered /></>)}
-        {recipe.equipment.trim() !== '' && (<><h2>Equipment</h2><RichText text={recipe.equipment} /></>)}
         {recipe.notes.trim() !== '' && (<><h2>Notes and tips</h2><RichText text={recipe.notes} /></>)}
         {recipe.extraPhotos.length > 0 && (
           <>

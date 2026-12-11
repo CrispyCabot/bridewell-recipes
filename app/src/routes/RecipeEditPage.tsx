@@ -128,6 +128,11 @@ function RecipeForm({ recipe }: { recipe: Recipe | null }) {
         </div>
 
         <label className="field">
+          Tools and equipment
+          <span className="hint">Optional. Pots, pans, a crock pot, a stand mixer. Paste a link to show which one you mean.</span>
+        </label>
+        <FormattedTextArea value={draft.equipment} onChange={set('equipment')} rows={2} />
+        <label className="field">
           Ingredients
           <span className="hint">One per line. A line ending in ":" like "For the frosting:" becomes a little heading.</span>
           <textarea rows={8} {...text('ingredients')} />
@@ -137,11 +142,6 @@ function RecipeForm({ recipe }: { recipe: Recipe | null }) {
           <span className="hint">One step per line. They get numbered for you.</span>
           <textarea rows={8} {...text('steps')} />
         </label>
-        <label className="field">
-          Equipment
-          <span className="hint">Optional. Paste a link to show which pan or tool you mean.</span>
-        </label>
-        <FormattedTextArea value={draft.equipment} onChange={set('equipment')} rows={2} />
         <label className="field">Notes and tips<span className="hint">Optional.</span></label>
         <FormattedTextArea value={draft.notes} onChange={set('notes')} rows={4} />
 

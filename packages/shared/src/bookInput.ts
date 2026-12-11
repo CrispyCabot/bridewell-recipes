@@ -10,7 +10,7 @@ export const BOOK_SECTION_LABELS: Record<BookSection, string> = {
   photos: 'Photos',
   overview: 'Overview',
   quickFacts: 'Serves and times',
-  equipment: 'Equipment',
+  equipment: 'Tools and equipment',
   notes: 'Notes and tips',
   comments: 'Up to 3 comments per recipe',
 };

@@ -41,7 +41,7 @@ const recipeFields = {
   cookTime: shortText('Time cooking with little attention (oven, stove, crock pot), like "6 hours on low".'),
   ingredients: longText('One ingredient per line. A line ending in a colon, like "For the frosting:", is a sub-heading.'),
   steps: longText('One step per line, without numbers; the site numbers them.'),
-  equipment: longText('Optional special equipment, one per line.'),
+  equipment: longText('Optional tools and equipment, like pots, pans or a crock pot, one per line.'),
   notes: longText('Notes and tips. **bold** and lines starting with "- " work.'),
 };
 
