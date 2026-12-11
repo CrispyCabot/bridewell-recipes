@@ -17,9 +17,9 @@ This creates the GitHub deploy role and the `recipes.bridewell.me` hosted zone. 
 1. From chrisbridewell-infrastructure, run `scripts/setup-app-repo.sh CrispyCabot/bridewell-recipes --all-shared --aws-deploy-role-arn <DeployRoleArn output>`.
 2. Add one NS record for host `recipes` in the bridewell.me DNS for each name server in the `ZoneNameServers` output. If the DNS host wants a full name, use `recipes.bridewell.me`.
 
-Once the NS records resolve (`dig NS recipes.bridewell.me`), set `useCustomDomain: true` in `infrastructure/bin/app.ts` and push to main.
+`useCustomDomain: true` in `infrastructure/bin/app.ts` turns on https://recipes.bridewell.me once those records resolve (the `Check DNS` workflow shows them).
 
-Every push to main deploys. Until the custom domain is on, the site is at the `WebUrl` output of the `BridewellRecipes` stack.
+Every push to main deploys. The site's address is the `WebUrl` output of the `BridewellRecipes` stack.
 
 ## Adding the first admin
 

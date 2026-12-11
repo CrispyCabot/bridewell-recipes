@@ -12,7 +12,7 @@ const env = {
 new MainStack(app, 'BridewellRecipes', {
   stackName: 'BridewellRecipes',
   env,
-  useCustomDomain: false,
+  useCustomDomain: true,
 });
 
 new BootstrapStack(app, 'BridewellRecipesBootstrap', {

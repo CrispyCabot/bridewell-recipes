@@ -32,12 +32,21 @@ export class WebConstruct extends Construct {
         : {};
 
     // Only the SPA's own routes fall back to index.html; a missing photo stays a 404 from its own behavior.
+    // With a custom domain, the old cloudfront.net address redirects there so saved links keep working.
     const spaFallback = new cloudfront.Function(this, 'SpaFallback', {
       functionName: 'bridewell-recipes-spa-fallback',
       runtime: cloudfront.FunctionRuntime.JS_2_0,
-      code: cloudfront.FunctionCode.fromInline(
-        "function handler(event) { var r = event.request; if (r.uri.indexOf('.') === -1) r.uri = '/index.html'; return r; }",
-      ),
+      code: cloudfront.FunctionCode.fromInline(`function handler(event) {
+  var r = event.request;
+  var domain = ${JSON.stringify(props.domainName ?? '')};
+  var host = r.headers.host ? r.headers.host.value : '';
+  if (domain !== '' && host !== domain) {
+    var qs = Object.keys(r.querystring).map(function (k) { var v = r.querystring[k].value; return v === '' ? k : k + '=' + v; }).join('&');
+    return { statusCode: 301, statusDescription: 'Moved Permanently', headers: { location: { value: 'https://' + domain + r.uri + (qs ? '?' + qs : '') } } };
+  }
+  if (r.uri.indexOf('.') === -1) r.uri = '/index.html';
+  return r;
+}`),
     });
 
     this.distribution = new cloudfront.Distribution(this, 'Distribution', {
