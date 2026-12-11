@@ -20,6 +20,7 @@ export async function queryAll<T>(input: Omit<QueryCommandInput, 'TableName'>): 
 }
 
 export async function queryPartition<T>(pk: string, skPrefix: string): Promise<T[]> {
+  if (skPrefix === '') return queryAll<T>({ KeyConditionExpression: 'PK = :pk', ExpressionAttributeValues: { ':pk': pk } });
   return queryAll<T>({
     KeyConditionExpression: 'PK = :pk AND begins_with(SK, :sk)',
     ExpressionAttributeValues: { ':pk': pk, ':sk': skPrefix },
