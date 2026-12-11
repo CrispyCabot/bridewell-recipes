@@ -8,8 +8,8 @@ import { ApiConstruct } from './constructs/api.js';
 import { DataConstruct } from './constructs/data.js';
 import { MailConstruct } from './constructs/mail.js';
 import { WebConstruct } from './constructs/web.js';
-import { API_DOMAIN_NAME, DOMAIN_NAME, HOSTED_ZONE_ID_PARAMETER } from './domain.js';
 import type { MainStackProps } from './MainStackProps.js';
+import { siteNames } from './sites.js';
 import { applyStandardTags } from './tags.js';
 
 const ANDROID_APP_ORIGIN = 'https://localhost';
@@ -18,46 +18,54 @@ const LOCAL_DEV_ORIGIN = 'http://localhost:5173';
 export class MainStack extends Stack {
   constructor(scope: Construct, id: string, props: MainStackProps) {
     super(scope, id, props);
-    applyStandardTags(this);
+    const { site } = props;
+    const names = siteNames(site);
+    applyStandardTags(this, names.prefix);
 
-    const zone = route53.PublicHostedZone.fromPublicHostedZoneAttributes(this, 'Zone', {
-      hostedZoneId: ssm.StringParameter.valueForStringParameter(this, HOSTED_ZONE_ID_PARAMETER),
-      zoneName: DOMAIN_NAME,
-    });
+    const zone = site.domain === null
+      ? undefined
+      : route53.PublicHostedZone.fromPublicHostedZoneAttributes(this, 'Zone', {
+          hostedZoneId: ssm.StringParameter.valueForStringParameter(this, names.zoneIdParameter),
+          zoneName: site.domain,
+        });
+    const customDomain = site.useCustomDomain && site.domain !== null && zone !== undefined ? site.domain : undefined;
+    const apiDomain = customDomain === undefined ? undefined : `api.${customDomain}`;
 
-    const certificate = props.useCustomDomain
-      ? new acm.Certificate(this, 'Certificate', {
-          domainName: DOMAIN_NAME,
-          subjectAlternativeNames: [API_DOMAIN_NAME],
+    const certificate = customDomain === undefined || apiDomain === undefined || zone === undefined
+      ? undefined
+      : new acm.Certificate(this, 'Certificate', {
+          domainName: customDomain,
+          subjectAlternativeNames: [apiDomain],
           validation: acm.CertificateValidation.fromDns(zone),
-        })
-      : undefined;
+        });
     if (certificate !== undefined) Tags.of(certificate).add('component', 'dns');
-    const domain = (name: string) => (certificate === undefined ? {} : { domainName: name, certificate });
+    const domain = (name: string | undefined) => (certificate === undefined || name === undefined ? {} : { domainName: name, certificate });
 
-    const customWebUrl = `https://${DOMAIN_NAME}`;
-    const data = new DataConstruct(this, 'Data', { uploadOrigins: [customWebUrl, 'https://*.cloudfront.net', ANDROID_APP_ORIGIN, LOCAL_DEV_ORIGIN] });
-    const web = new WebConstruct(this, 'Web', { photosBucket: data.photosBucket, ...domain(DOMAIN_NAME) });
-    const webUrl = props.useCustomDomain ? customWebUrl : `https://${web.distribution.distributionDomainName}`;
+    const uploadOrigins = [...(site.domain === null ? [] : [`https://${site.domain}`]), 'https://*.cloudfront.net', ANDROID_APP_ORIGIN, LOCAL_DEV_ORIGIN];
+    const data = new DataConstruct(this, 'Data', { names, uploadOrigins });
+    const web = new WebConstruct(this, 'Web', { names, photosBucket: data.photosBucket, ...domain(customDomain) });
+    const webUrl = customDomain === undefined ? `https://${web.distribution.distributionDomainName}` : `https://${customDomain}`;
 
-    new MailConstruct(this, 'Mail', zone);
+    if (zone !== undefined) new MailConstruct(this, 'Mail', zone);
 
-    const apiOrigin = props.useCustomDomain ? `https://${API_DOMAIN_NAME}` : undefined;
+    const apiOrigin = apiDomain === undefined ? undefined : `https://${apiDomain}`;
     const api = new ApiConstruct(this, 'Api', {
+      names,
+      familyName: site.familyName,
       table: data.table,
       photosBucket: data.photosBucket,
       webOrigin: webUrl,
       apiOrigin: apiOrigin ?? 'pending',
-      mailDomain: DOMAIN_NAME,
+      mailDomain: site.domain ?? '',
       firebaseSecretName: props.firebaseSecretName,
-      ...domain(API_DOMAIN_NAME),
+      ...domain(apiDomain),
     });
     const apiUrl = apiOrigin ?? api.httpApi.apiEndpoint;
     if (apiOrigin === undefined) {
       for (const fn of [api.fn, api.exportFn, api.digestFn]) fn.addEnvironment('API_ORIGIN', apiUrl);
     }
 
-    if (api.domain !== undefined) {
+    if (api.domain !== undefined && zone !== undefined) {
       const toDistribution = route53.RecordTarget.fromAlias(new targets.CloudFrontTarget(web.distribution));
       new route53.ARecord(this, 'AppAlias', { zone, target: toDistribution });
       new route53.AaaaRecord(this, 'AppAliasV6', { zone, target: toDistribution });
@@ -77,6 +85,6 @@ export class MainStack extends Stack {
     new CfnOutput(this, 'PhotosBucketName', { value: data.photosBucket.bucketName });
     new CfnOutput(this, 'WebBucketName', { value: web.webBucket.bucketName });
     new CfnOutput(this, 'DistributionId', { value: web.distribution.distributionId });
-    new CfnOutput(this, 'CustomDomainEnabled', { value: String(props.useCustomDomain) });
+    new CfnOutput(this, 'CustomDomainEnabled', { value: String(customDomain !== undefined) });
   }
 }

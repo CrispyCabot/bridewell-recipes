@@ -8,6 +8,7 @@ import { ErrorNote } from '../components/ErrorNote.js';
 import { Loading } from '../components/Loading.js';
 import { shortDate } from '../components/names.js';
 import { QrCode } from '../components/QrCode.js';
+import { EMAIL_ENABLED, FAMILY_NAME } from '../site.js';
 
 function InviteCard({ name, invite, onClose }: { name: string; invite: Invite; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
@@ -16,7 +17,7 @@ function InviteCard({ name, invite, onClose }: { name: string; invite: Invite; o
       <h2 style={{ marginTop: 0 }}>Invite for {name}</h2>
       {invite.emailed && <p className="notice no-print">We emailed this link to them.</p>}
       <p className="no-print">Send them this link, or let them scan the code with their phone camera. It works once, until {shortDate(invite.expiresAt)}.</p>
-      <p className="print-only">Scan this with your phone camera to open the Bridewell family recipes. It works once.</p>
+      <p className="print-only">Scan this with your phone camera to open the {FAMILY_NAME} family recipes. It works once.</p>
       <QrCode text={invite.url} />
       <p style={{ wordBreak: 'break-all' }}>{invite.url}</p>
       <div className="row no-print">
@@ -30,7 +31,7 @@ function InviteCard({ name, invite, onClose }: { name: string; invite: Invite; o
 
 function AddPerson({ onInvited }: { onInvited: (name: string, invite: Invite) => void }) {
   const queryClient = useQueryClient();
-  const [form, setForm] = useState({ name: '', email: '', admin: false, sendEmail: true });
+  const [form, setForm] = useState({ name: '', email: '', admin: false, sendEmail: EMAIL_ENABLED });
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
@@ -44,7 +45,7 @@ function AddPerson({ onInvited }: { onInvited: (name: string, invite: Invite) =>
       });
       await queryClient.invalidateQueries({ queryKey: keys.adminMembers });
       onInvited(res.member.name, res.invite);
-      setForm({ name: '', email: '', admin: false, sendEmail: true });
+      setForm({ name: '', email: '', admin: false, sendEmail: EMAIL_ENABLED });
     } catch (err) {
       setError(err);
     } finally {
@@ -57,7 +58,7 @@ function AddPerson({ onInvited }: { onInvited: (name: string, invite: Invite) =>
       <h2 style={{ marginTop: 0 }}>Add someone</h2>
       <label className="field">Name<input required value={form.name} maxLength={80} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
       <label className="field">Email<span className="hint">They use it to get a sign-in code on a new device.</span><input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
-      <label className="check"><input type="checkbox" checked={form.sendEmail} onChange={(e) => setForm({ ...form, sendEmail: e.target.checked })} /><span>Email them their invite link</span></label>
+      {EMAIL_ENABLED && <label className="check"><input type="checkbox" checked={form.sendEmail} onChange={(e) => setForm({ ...form, sendEmail: e.target.checked })} /><span>Email them their invite link</span></label>}
       <label className="check"><input type="checkbox" checked={form.admin} onChange={(e) => setForm({ ...form, admin: e.target.checked })} /><span>Make them an admin (can add people and fix any recipe)</span></label>
       <ErrorNote error={error} />
       <button className="button" disabled={busy}>{busy ? 'Adding...' : 'Add and make invite'}</button>

@@ -17,7 +17,7 @@ export class DataConstruct extends Construct {
     Tags.of(this).add('component', 'data');
 
     this.table = new dynamodb.TableV2(this, 'Table', {
-      tableName: 'BridewellRecipes',
+      tableName: props.names.table,
       partitionKey: { name: 'PK', type: dynamodb.AttributeType.STRING },
       sortKey: { name: 'SK', type: dynamodb.AttributeType.STRING },
       billing: dynamodb.Billing.onDemand({
@@ -30,7 +30,7 @@ export class DataConstruct extends Construct {
     });
 
     this.photosBucket = new s3.Bucket(this, 'PhotosBucket', {
-      bucketName: 'bridewell-recipes-photos',
+      bucketName: `${props.names.prefix}-photos`,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       encryption: s3.BucketEncryption.S3_MANAGED,
       enforceSSL: true,

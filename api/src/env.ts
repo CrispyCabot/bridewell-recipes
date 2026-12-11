@@ -14,5 +14,8 @@ export const env = {
   mailDomain: () => process.env.MAIL_DOMAIN ?? '',
   bookExportFunction: () => process.env.BOOK_EXPORT_FUNCTION ?? '',
   photosBaseUrl: () => stripSlash(process.env.PHOTOS_BASE_URL ?? required('WEB_ORIGIN')),
+  siteId: () => process.env.SITE_ID ?? 'bridewell-recipes',
+  siteName: () => process.env.SITE_NAME ?? 'Bridewell Family Recipes',
+  familyName: () => process.env.FAMILY_NAME ?? 'Bridewell',
   firebaseSecretArn: () => process.env.FIREBASE_SERVICE_ACCOUNT_SECRET_ARN ?? '',
 };

@@ -9,7 +9,7 @@ import { createSession } from '../db/sessions.js';
 import { env } from '../env.js';
 import { ApiError } from '../errors.js';
 
-export const CONNECTOR_CLIENT_ID = 'bridewell-recipes-connector';
+export const connectorClientId = () => `${env.siteId()}-connector`;
 const SCOPE = 'recipes';
 
 function oauthError(c: Context, status: 400 | 401, error: string, description: string): Response {
@@ -26,7 +26,7 @@ export function registerOAuthRoutes(app: Hono<AuthedEnv>): void {
       authorization_servers: [env.apiOrigin()],
       bearer_methods_supported: ['header'],
       scopes_supported: [SCOPE],
-      resource_name: 'Bridewell Family Recipes',
+      resource_name: env.siteName(),
     });
   app.get('/.well-known/oauth-protected-resource', protectedResource);
   app.get('/.well-known/oauth-protected-resource/mcp', protectedResource);
@@ -56,7 +56,7 @@ export function registerOAuthRoutes(app: Hono<AuthedEnv>): void {
     c.header('Cache-Control', 'no-store');
     return c.json(
       {
-        client_id: CONNECTOR_CLIENT_ID,
+        client_id: connectorClientId(),
         client_id_issued_at: Math.floor(Date.now() / 1000),
         ...(typeof body.client_name === 'string' ? { client_name: body.client_name } : {}),
         redirect_uris: redirectUris,
@@ -71,7 +71,7 @@ export function registerOAuthRoutes(app: Hono<AuthedEnv>): void {
 
   app.get('/oauth/authorize', (c) => {
     const q = c.req.query();
-    if (q.client_id !== CONNECTOR_CLIENT_ID) return oauthError(c, 400, 'invalid_client', 'Unknown client_id');
+    if (q.client_id !== connectorClientId()) return oauthError(c, 400, 'invalid_client', 'Unknown client_id');
     if (q.response_type !== 'code') return oauthError(c, 400, 'unsupported_response_type', 'Only response_type=code is supported');
     if (q.redirect_uri === undefined || !isAllowedAgentRedirect(q.redirect_uri)) {
       return oauthError(c, 400, 'invalid_request', 'redirect_uri is not a supported AI assistant callback');
@@ -107,7 +107,7 @@ export function registerOAuthRoutes(app: Hono<AuthedEnv>): void {
     } catch {
       return oauthError(c, 400, 'invalid_request', 'Body must be application/x-www-form-urlencoded');
     }
-    if (form.client_id !== undefined && form.client_id !== CONNECTOR_CLIENT_ID) return oauthError(c, 401, 'invalid_client', 'Unknown client_id');
+    if (form.client_id !== undefined && form.client_id !== connectorClientId()) return oauthError(c, 401, 'invalid_client', 'Unknown client_id');
     if (form.grant_type !== 'authorization_code') return oauthError(c, 400, 'unsupported_grant_type', 'Only authorization_code is supported');
     const { code, code_verifier: verifier, redirect_uri: redirectUri } = form;
     if (code === undefined || verifier === undefined || redirectUri === undefined) {

@@ -4,12 +4,18 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { api } from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { ErrorNote } from '../components/ErrorNote.js';
+import { EMAIL_ENABLED } from '../site.js';
 
 export function safeNext(next: string | null): string {
   return next !== null && next.startsWith('/') && !next.startsWith('//') ? next : '/';
 }
 
 export function EmailCodeSignIn({ intro }: { intro?: string }) {
+  if (!EMAIL_ENABLED) return <p className="card">Ask a family admin for a new sign-in link.</p>;
+  return <EmailCodeForm intro={intro} />;
+}
+
+function EmailCodeForm({ intro }: { intro?: string | undefined }) {
   const { signedIn } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();

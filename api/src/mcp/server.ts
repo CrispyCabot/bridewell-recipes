@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { MAX_COMMENT_LENGTH, MAX_SECTION_LENGTH, MAX_SHORT_TEXT_LENGTH, MAX_TITLE_LENGTH, RECIPE_TYPES, type Recipe, type RecipeDetail, type RecipeSummary } from '@br/shared';
 import { z } from 'zod';
+import { env } from '../env.js';
 
 export type ApiCaller = (path: string, init?: { method?: string; body?: unknown }) => Promise<Response>;
 
@@ -67,10 +68,11 @@ const defined = (values: Record<string, unknown>) => Object.fromEntries(Object.e
 
 export function createMcpServer(api: ApiCaller): McpServer {
   const server = new McpServer(
-    { name: 'bridewell-recipes', version: '1.0.0' },
+    { name: env.siteId(), version: '1.0.0' },
     {
       instructions:
-        'The Bridewell family recipe collection. Each recipe has a title, who it is from, ingredients (one per line), ' +
+        `The ${env.familyName()} family recipe collection. ` +
+        'Each recipe has a title, who it is from, ingredients (one per line), ' +
         'steps (one per line) and optional notes. Family members comment on recipes and mark that they made them. ' +
         'Anyone can add recipes; only the person who added a recipe, or an admin, can change it. Photos and printed books are made on the website.',
     },

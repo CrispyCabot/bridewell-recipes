@@ -1,6 +1,17 @@
-# Bridewell Family Recipes
+# Family Recipes
 
-A private recipe site for the Bridewell family, at https://recipes.bridewell.me.
+Private recipe sites for families, one per entry in `sites.json`:
+
+| Site | Address |
+| --- | --- |
+| Bridewell | https://recipes.bridewell.me |
+| Ramsey | The `WebUrl` output of the `RamseyRecipes` stack (no custom domain yet) |
+
+Each site has its own data, photos, members and sign-ins. Every push to main deploys every site.
+
+## Adding a site
+
+Add an entry to `sites.json` with `"domain": null` and `"useCustomDomain": false`, then push. The site comes up at its CloudFront address, with invite links only (no email). To give it a domain later, set `domain`, push, add NS records for that name pointing at the `ZoneNameServers` output of its `<Id>RecipesDns` stack, and once they resolve set `useCustomDomain: true`.
 
 ## One-time setup
 
@@ -17,19 +28,17 @@ This creates the GitHub deploy role and the `recipes.bridewell.me` hosted zone. 
 1. From chrisbridewell-infrastructure, run `scripts/setup-app-repo.sh CrispyCabot/bridewell-recipes --all-shared --aws-deploy-role-arn <DeployRoleArn output>`.
 2. Add one NS record for host `recipes` in the bridewell.me DNS for each name server in the `ZoneNameServers` output. If the DNS host wants a full name, use `recipes.bridewell.me`.
 
-`useCustomDomain: true` in `infrastructure/bin/app.ts` turns on https://recipes.bridewell.me once those records resolve (the `Check DNS` workflow shows them).
-
-Every push to main deploys. The site's address is the `WebUrl` output of the `BridewellRecipes` stack.
+`useCustomDomain` in `sites.json` turns on a site's domain once those records resolve (the `Check DNS` workflow shows them).
 
 ## Adding the first admin
 
 ```bash
-npm run add-member -- --email you@example.com --name "Your Name" --admin
+npm run add-member -- --site ramsey --email you@example.com --name "Your Name" --admin
 ```
 
-It prints a one-use sign-in link. `--name` is the name the family sees; each person can change their own in Settings. `--email-invite` also emails the link. Running it again for someone already added gives them a fresh link.
+`--site` defaults to `bridewell`. It prints a one-use sign-in link. `--name` is the name the family sees; each person can change their own in Settings. `--email-invite` also emails the link. Running it again for someone already added gives them a fresh link.
 
-Everyone else can be added from the Family page in the app, or from GitHub: Actions > "Add family member" > Run workflow. The workflow never prints the email, name or link, because the repo is public; get the link from the Family page, tick "Email them the sign-in link", or give an RSA public key so the link is printed encrypted for you.
+Everyone else can be added from the Family page in the app, or from GitHub: Actions > "Add family member" > Run workflow, with the site's id. The workflow never prints the email, name or link, because the repo is public; get the link from the Family page, tick "Email them the sign-in link", or give an RSA public key so the link is printed encrypted for you.
 
 ## Email
 
@@ -43,7 +52,7 @@ npm run dev:env   # reads the deployed stack outputs
 npm run dev       # API on :8787, app on :5173
 ```
 
-Local dev uses the live table and photos bucket. Emails, including sign-in codes, print in the API terminal instead of sending.
+`SITE=ramsey npm run dev:env` points local dev at another site. Local dev uses the live table and photos bucket. Emails, including sign-in codes, print in the API terminal instead of sending.
 
 ## Sample recipes
 

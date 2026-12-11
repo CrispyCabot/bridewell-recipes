@@ -3,6 +3,9 @@ name: Read Lambda logs
 on:
   workflow_dispatch:
     inputs:
+      site:
+        description: Which site, by its id in sites.json
+        default: bridewell
       function:
         description: Which Lambda
         type: choice
@@ -32,15 +35,17 @@ jobs:
       # The repo is public and the logs can hold family content, so they only leave this job encrypted.
       - name: Read and encrypt
         env:
+          SITE: ${{ inputs.site }}
           FUNCTION: ${{ inputs.function }}
           MINUTES: ${{ inputs.minutes }}
           PUBLIC_KEY: ${{ inputs.public_key }}
         run: |
+          [[ "$SITE" =~ ^[a-z][a-z0-9-]*$ ]] || { echo "Bad site id"; exit 1; }
           echo "$PUBLIC_KEY" | base64 -d | openssl pkey -pubin -inform DER -out pub.pem
           key=$(openssl rand -hex 32)
           echo "::add-mask::$key"
           start=$(( ($(date +%s) - MINUTES * 60) * 1000 ))
-          aws logs filter-log-events --log-group-name "/aws/lambda/bridewell-recipes-$FUNCTION" --start-time "$start" \
+          aws logs filter-log-events --log-group-name "/aws/lambda/$SITE-recipes-$FUNCTION" --start-time "$start" \
             --query 'events[].[timestamp,message]' --output text 2>&1 | tail -n 400 > logs.txt || true
           echo "Encrypted key:"
           echo -n "$key" | openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 | base64 -w0

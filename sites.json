@@ -1,0 +1,18 @@
+[
+  {
+    "id": "bridewell",
+    "familyName": "Bridewell",
+    "domain": "recipes.bridewell.me",
+    "useCustomDomain": true,
+    "zoneInBootstrapStack": true,
+    "android": true
+  },
+  {
+    "id": "ramsey",
+    "familyName": "Ramsey",
+    "domain": null,
+    "useCustomDomain": false,
+    "zoneInBootstrapStack": false,
+    "android": false
+  }
+]

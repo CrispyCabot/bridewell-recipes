@@ -1,5 +1,6 @@
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import type { Context, Hono } from 'hono';
+import { env } from '../env.js';
 import type { AuthedEnv } from '../AuthedEnv.js';
 import { bearer, memberForToken } from '../auth.js';
 import { resourceMetadataUrl } from './oauth.js';
@@ -8,7 +9,7 @@ import { type ApiCaller, createMcpServer } from './server.js';
 export type InProcessDispatch = (request: Request) => Response | Promise<Response>;
 
 function unauthorized(c: Context, description: string, tokenPresented: boolean): Response {
-  const challenge = tokenPresented ? `Bearer error="invalid_token", error_description="${description}"` : 'Bearer realm="bridewell-recipes"';
+  const challenge = tokenPresented ? `Bearer error="invalid_token", error_description="${description}"` : `Bearer realm="${env.siteId()}"`;
   c.header('WWW-Authenticate', `${challenge}, resource_metadata="${resourceMetadataUrl()}"`);
   return c.json({ error: { code: 'unauthorized', message: description } }, 401);
 }

@@ -7,17 +7,13 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
-import { PROJECT_TAG } from '../tags.js';
 import type { ApiConstructProps } from './ApiConstructProps.js';
 import { functionDefaults } from './functions.js';
 
-export const API_FUNCTION_NAME = `${PROJECT_TAG}-api`;
 export const API_RATE_LIMIT = 20;
 export const API_BURST_LIMIT = 40;
 export const API_RESERVED_CONCURRENCY = 5;
-export const BOOK_EXPORT_FUNCTION_NAME = `${PROJECT_TAG}-book-export`;
 export const BOOK_EXPORT_RESERVED_CONCURRENCY = 2;
-export const DIGEST_FUNCTION_NAME = `${PROJECT_TAG}-monthly-digest`;
 
 export class ApiConstruct extends Construct {
   readonly httpApi: apigwv2.HttpApi;
@@ -30,7 +26,10 @@ export class ApiConstruct extends Construct {
     super(scope, id);
     Tags.of(this).add('component', 'api');
     const stack = Stack.of(this);
-    const { table, photosBucket } = props;
+    const { table, photosBucket, names } = props;
+    const apiFunctionName = `${names.prefix}-api`;
+    const exportFunctionName = `${names.prefix}-book-export`;
+    const digestFunctionName = `${names.prefix}-monthly-digest`;
 
     const environment: Record<string, string> = {
       TABLE_NAME: table.tableName,
@@ -39,6 +38,9 @@ export class ApiConstruct extends Construct {
       API_ORIGIN: props.apiOrigin,
       PHOTOS_BASE_URL: props.webOrigin,
       MAIL_DOMAIN: props.mailDomain,
+      SITE_ID: names.prefix,
+      SITE_NAME: names.siteName,
+      FAMILY_NAME: props.familyName,
       NODE_OPTIONS: '--enable-source-maps',
     };
     const sendMail = new iam.PolicyStatement({
@@ -48,7 +50,7 @@ export class ApiConstruct extends Construct {
 
     const pdfModules = ['pdfmake', '@fontsource/lora', '@fontsource/playfair-display', '@fontsource/caveat'];
     this.exportFn = new NodejsFunction(this, 'BookExportFn', {
-      ...functionDefaults(this, 'BookExportFn', 'book/lambda.ts', BOOK_EXPORT_FUNCTION_NAME),
+      ...functionDefaults(this, 'BookExportFn', 'book/lambda.ts', exportFunctionName),
       memorySize: 2048,
       timeout: Duration.minutes(5),
       reservedConcurrentExecutions: BOOK_EXPORT_RESERVED_CONCURRENCY,
@@ -60,11 +62,11 @@ export class ApiConstruct extends Construct {
     photosBucket.grantPut(this.exportFn, 'exports/*');
 
     this.fn = new NodejsFunction(this, 'Fn', {
-      ...functionDefaults(this, 'Fn', 'lambda.ts', API_FUNCTION_NAME),
+      ...functionDefaults(this, 'Fn', 'lambda.ts', apiFunctionName),
       memorySize: 1024,
       timeout: Duration.seconds(29),
       reservedConcurrentExecutions: API_RESERVED_CONCURRENCY,
-      environment: { ...environment, BOOK_EXPORT_FUNCTION: BOOK_EXPORT_FUNCTION_NAME },
+      environment: { ...environment, BOOK_EXPORT_FUNCTION: exportFunctionName },
       bundling: { minify: true, sourceMap: true, externalModules: [], nodeModules: pdfModules },
     });
     table.grantReadWriteData(this.fn);
@@ -80,7 +82,7 @@ export class ApiConstruct extends Construct {
     }
 
     this.digestFn = new NodejsFunction(this, 'DigestFn', {
-      ...functionDefaults(this, 'DigestFn', 'digest/lambda.ts', DIGEST_FUNCTION_NAME),
+      ...functionDefaults(this, 'DigestFn', 'digest/lambda.ts', digestFunctionName),
       memorySize: 256,
       timeout: Duration.minutes(2),
       reservedConcurrentExecutions: 1,
@@ -89,7 +91,7 @@ export class ApiConstruct extends Construct {
     table.grantReadData(this.digestFn);
     this.digestFn.addToRolePolicy(sendMail);
     new events.Rule(this, 'MonthlyDigestSchedule', {
-      ruleName: `${PROJECT_TAG}-monthly-digest`,
+      ruleName: `${names.prefix}-monthly-digest`,
       description: 'Emails the monthly digest on the 1st at 10 AM Eastern',
       schedule: events.Schedule.cron({ day: '1', hour: '15', minute: '0' }),
       targets: [new eventTargets.LambdaFunction(this.digestFn)],
@@ -100,7 +102,7 @@ export class ApiConstruct extends Construct {
     }
 
     this.httpApi = new apigwv2.HttpApi(this, 'HttpApi', {
-      apiName: `${PROJECT_TAG}-api`,
+      apiName: `${names.prefix}-api`,
       ...(this.domain === undefined ? {} : { defaultDomainMapping: { domainName: this.domain } }),
       defaultIntegration: new HttpLambdaIntegration('DefaultIntegration', this.fn),
     });

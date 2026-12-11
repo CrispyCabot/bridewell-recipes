@@ -3,7 +3,7 @@ import * as route53 from 'aws-cdk-lib/aws-route53';
 import * as ses from 'aws-cdk-lib/aws-ses';
 import { Construct } from 'constructs';
 
-// DKIM, MAIL FROM and DMARC records go in the recipes zone, so the identity verifies once bridewell.me delegates it.
+// DKIM, MAIL FROM and DMARC records go in the site's zone, so the identity verifies once the parent domain delegates it.
 export class MailConstruct extends Construct {
   constructor(scope: Construct, id: string, zone: route53.IPublicHostedZone) {
     super(scope, id);

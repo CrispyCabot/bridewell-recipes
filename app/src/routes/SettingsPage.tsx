@@ -8,6 +8,7 @@ import { getConfig, PRIVACY_POLICY_URL } from '../config.js';
 import { ErrorNote } from '../components/ErrorNote.js';
 import { openExternal } from '../native.js';
 import { forgetPhone, phoneNotificationsBuiltIn, registerPhone } from '../push.js';
+import { SITE_NAME } from '../site.js';
 
 const EMAIL_CHOICES: [keyof NotificationSettings, string][] = [
   ['myRecipes', 'When someone comments on or makes one of my recipes'],
@@ -94,7 +95,7 @@ export function SettingsPage() {
 
       <div className="card">
         <AgentConnectPanel
-          appName="Bridewell Family Recipes"
+          appName={SITE_NAME}
           serverUrl={`${getConfig().apiUrl}/mcp`}
           heading={<h2 style={{ marginTop: 0 }}>Use the recipes from an AI assistant</h2>}
           intro={<p>Optional. Lets Claude or another assistant look up and add family recipes for you.</p>}

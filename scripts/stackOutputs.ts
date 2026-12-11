@@ -1,6 +1,9 @@
 import { execFileSync } from 'node:child_process';
+import { getSite, siteNames } from '../infrastructure/lib/sites.js';
 
-export function stackOutputs(stack = process.env.STACK_NAME ?? 'BridewellRecipes'): Record<string, string> {
+export const currentSite = () => getSite(process.env.SITE ?? 'bridewell');
+
+export function stackOutputs(stack = siteNames(currentSite()).stack): Record<string, string> {
   try {
     const raw = execFileSync(
       'aws',
@@ -16,8 +19,13 @@ export function stackOutputs(stack = process.env.STACK_NAME ?? 'BridewellRecipes
 
 // Points the API code at the live site, so links it prints open the real site.
 export function useLiveStack(): void {
-  const o = stackOutputs();
+  const site = currentSite();
+  const names = siteNames(site);
+  const o = stackOutputs(names.stack);
   Object.assign(process.env, {
+    SITE_ID: names.prefix,
+    SITE_NAME: names.siteName,
+    FAMILY_NAME: site.familyName,
     TABLE_NAME: o.TableName,
     PHOTOS_BUCKET: o.PhotosBucketName,
     WEB_ORIGIN: o.WebUrl,

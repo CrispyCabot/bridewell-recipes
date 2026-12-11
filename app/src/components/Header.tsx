@@ -1,12 +1,13 @@
 import { NavLink } from 'react-router';
 import { useAuth } from '../auth/AuthContext.js';
+import { SITE_NAME } from '../site.js';
 
 export function Header() {
   const { me } = useAuth();
   return (
     <header className="header">
       <div className="header-inner">
-        <NavLink to="/" className="brand">Bridewell Family Recipes</NavLink>
+        <NavLink to="/" className="brand">{SITE_NAME}</NavLink>
         {me !== null && (
           <nav className="nav">
             <NavLink to="/" end>Recipes</NavLink>

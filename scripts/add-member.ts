@@ -1,10 +1,10 @@
 import { createPublicKey, publicEncrypt } from 'node:crypto';
 import { parseArgs } from 'node:util';
-import { DOMAIN_NAME } from '../infrastructure/lib/domain.js';
-import { useLiveStack } from './stackOutputs.js';
+import { currentSite, useLiveStack } from './stackOutputs.js';
 
 const { values } = parseArgs({
   options: {
+    site: { type: 'string' },
     email: { type: 'string' },
     name: { type: 'string' },
     admin: { type: 'boolean', default: false },
@@ -14,12 +14,14 @@ const { values } = parseArgs({
   },
 });
 if (values.email === undefined || values.name === undefined || values.name.trim() === '') {
-  console.error('Usage: npm run add-member -- --email person@example.com --name "Their Name" [--admin]');
+  console.error('Usage: npm run add-member -- [--site ramsey] --email person@example.com --name "Their Name" [--admin]');
   process.exit(1);
 }
 
+if (values.site !== undefined) process.env.SITE = values.site;
+const site = currentSite();
 useLiveStack();
-if (values['email-invite']) process.env.MAIL_DOMAIN = DOMAIN_NAME;
+if (values['email-invite'] && site.useCustomDomain && site.domain !== null) process.env.MAIL_DOMAIN = site.domain;
 const { MemberInputSchema } = await import('@br/shared');
 const { createMember, findMemberByEmail, listMembers, updateMember } = await import('../api/src/db/members.js');
 const { inviteMember } = await import('../api/src/routes/admin.js');

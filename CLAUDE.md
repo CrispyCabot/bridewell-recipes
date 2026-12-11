@@ -2,13 +2,26 @@
 
 Read `CrispyCabot/agent-rules/CLAUDE.md` for the global coding rules. In short: minimal comments (3 lines max), no emojis in files, one TypeScript interface per file, docs written as standalone documentation, update this file and README.md at the end of a task. No tests unless asked (see chrisbridewell-infrastructure PRACTICES.md).
 
+## Sites
+
+One codebase runs a separate recipe site per family. `sites.json` lists them; each entry has `id`, `familyName`, `domain` (or `null`), `useCustomDomain`, `zoneInBootstrapStack` and `android`. Each site gets its own stack, table, buckets, Lambdas, members and sign-ins; nothing is shared but the code and the deploy role.
+
+- Names come from `infrastructure/lib/sites.ts` (`siteNames`): resource prefix `<id>-recipes`, stack and table `<Id>Recipes`, DNS stack `<Id>RecipesDns`, display name `<familyName> Family Recipes`, zone id at SSM `/<id>-recipes/dns/hosted-zone-id`. The Bridewell names (`BridewellRecipes`, `bridewell-recipes-*`) are exactly the ones the site had before it became configurable; never rename them.
+- A site with no `domain` has no hosted zone, certificate or SES identity and is served from its CloudFront name. Its API sends no email (`MAIL_DOMAIN` is empty, and in Lambda nothing is printed), and its app is built with `VITE_EMAIL_ENABLED=false`, which hides email sign-in and the "email the invite" box, so members sign in with invite links only.
+- A site with a `domain` gets its hosted zone in its own `<Id>RecipesDns` stack, deployed by CI before the main stack. Bridewell is the exception: `zoneInBootstrapStack: true` keeps its zone in `BridewellRecipesBootstrap`, where it was created. `useCustomDomain` stays false until the zone's NS records resolve.
+- The API reads `SITE_ID`, `SITE_NAME` and `FAMILY_NAME` (set by the stack) for email text, the MCP server name and the connector client id `<id>-recipes-connector`. The app reads `VITE_FAMILY_NAME` (and optional `VITE_SITE_NAME`) at build time for the header, title, settings and default book title (`app/src/site.ts`).
+- Only one site may set `"android": true` (Bridewell); the app id is fixed.
+- Deploy: the `sites` job runs `scripts/site-matrix.ts`, which turns `sites.json` into a matrix; one `deploy (<id>)` job per site deploys its DNS stack if any, then its main stack with `--exclusively`, builds the app with that site's names and publishes it. The Android job reads the Android site's stack outputs itself.
+- Scripts take the site from `--site <id>` (add-member) or the `SITE` environment variable (default `bridewell`). The `Add family member` and `Read Lambda logs` workflows have a `site` input.
+- Adding a site: add an entry to `sites.json` and push. Reserved Lambda concurrency is 8 per site, so check the account's Lambda concurrency quota before adding many.
+
 ## Infrastructure
 
-- CDK v2 in `infrastructure/`. Stacks `BridewellRecipes` (deployed by GitHub Actions) and `BridewellRecipesBootstrap` (deployed once by hand with `npx cdk deploy BridewellRecipesBootstrap` from `infrastructure/`), both in us-east-1.
-- The hosted zone for `recipes.bridewell.me` lives in the bootstrap stack, so its name servers are known before the first CI deploy. Its id is published at SSM `/bridewell-recipes/dns/hosted-zone-id` and the main stack imports it. bridewell.me itself is owned and hosted by someone else; the only records there are the four NS records that delegate `recipes`.
-- `useCustomDomain` in `infrastructure/bin/app.ts` is true: the site is at `https://recipes.bridewell.me` and the API at `https://api.recipes.bridewell.me`. With it on, the CloudFront viewer-request function 301-redirects any other host (the distribution's own `cloudfront.net` name) to the custom domain, so links shared before the switch keep working. The `Check DNS` workflow looks a name up through public resolvers, since the dev container cannot.
-- Tags: `project=bridewell-recipes`, `environment=prd`, plus a `component` tag per construct.
-- Main stack constructs (`infrastructure/lib/constructs/`): `data` (DynamoDB `BridewellRecipes`, S3 `bridewell-recipes-photos`), `web` (S3 `bridewell-recipes-web` plus one CloudFront distribution that also serves `photos/*` from the photos bucket), `api` (Lambdas `bridewell-recipes-api`, `bridewell-recipes-book-export`, `bridewell-recipes-monthly-digest`, the HTTP API and the monthly EventBridge rule), `mail` (SES identity for `recipes.bridewell.me` with DKIM, MAIL FROM and DMARC records in the zone).
+- CDK v2 in `infrastructure/`, us-east-1. One `<Id>Recipes` stack per site (deployed by GitHub Actions) and `BridewellRecipesBootstrap` (deployed once by hand with `npx cdk deploy BridewellRecipesBootstrap` from `infrastructure/`), which holds the GitHub deploy role used for every site and the Bridewell zone.
+- The hosted zone for `recipes.bridewell.me` lives in the bootstrap stack, so its name servers were known before the first CI deploy. bridewell.me itself is owned and hosted by someone else; the only records there are the four NS records that delegate `recipes`.
+- Bridewell has `useCustomDomain: true`: the site is at `https://recipes.bridewell.me` and the API at `https://api.recipes.bridewell.me`. With it on, the CloudFront viewer-request function 301-redirects any other host (the distribution's own `cloudfront.net` name) to the custom domain, so links shared before the switch keep working. The `Check DNS` workflow looks a name up through public resolvers, since the dev container cannot.
+- Tags: `project=<id>-recipes`, `environment=prd`, plus a `component` tag per construct.
+- Main stack constructs (`infrastructure/lib/constructs/`), shown with Bridewell's names: `data` (DynamoDB `BridewellRecipes`, S3 `bridewell-recipes-photos`), `web` (S3 `bridewell-recipes-web` plus one CloudFront distribution that also serves `photos/*` from the photos bucket), `api` (Lambdas `bridewell-recipes-api`, `bridewell-recipes-book-export`, `bridewell-recipes-monthly-digest`, the HTTP API and the monthly EventBridge rule), `mail` (only for a site with a zone: SES identity for its domain with DKIM, MAIL FROM and DMARC records).
 - Every hardcoded limit (throttling, reserved concurrency, DynamoDB max throughput, body and upload sizes, `packages/shared/src/limits.ts`) is listed in `docs/scalability-limits.md` in CrispyCabot/chrisbridewell-app-monetization. Update it when one changes.
 
 ## Layout
@@ -16,7 +29,7 @@ Read `CrispyCabot/agent-rules/CLAUDE.md` for the global coding rules. In short: 
 - `packages/shared` (`@br/shared`): zod input schemas, response interfaces, limits, the recipe text parser and the simple formatting rules (`**bold**`, `- ` bullets, `1. ` numbers, a line ending in `:` is a heading inside a list).
 - `api` (`@br/api`): Hono on Lambda (`src/lambda.ts`), run locally by `src/dev-server.ts`. Single-table DynamoDB access in `src/db/`, one file per item kind; keys in `src/db/keys.ts`.
 - `app` (`@br/app`): React 19 + Vite + react-router + TanStack Query, wrapped by Capacitor for Android (`dev.chrisbridewell.bridewellrecipes`).
-- `scripts`: `add-member.ts` and `sample-recipes.ts` run against the live stack with local AWS credentials; `write-dev-env.mjs` writes the local env files.
+- `scripts`: `add-member.ts` and `sample-recipes.ts` run against a live stack with local AWS credentials; `write-dev-env.mjs` writes the local env files; `site-matrix.ts` feeds the deploy matrix.
 
 ## Recipes
 
@@ -48,7 +61,7 @@ Read `CrispyCabot/agent-rules/CLAUDE.md` for the global coding rules. In short: 
 
 ## Email and notifications
 
-- SES from `family@recipes.bridewell.me`. With `MAIL_DOMAIN` empty (local dev) emails print to the console instead.
+- SES from `family@<domain>` for a site with a domain. With `MAIL_DOMAIN` empty, local dev prints emails to the console and a deployed site without a domain sends nothing.
 - Comments and "I made this" notify the recipe's owner, replies notify the parent author, and anyone with "everything" on. Every email has a one-tap turn-off link (`/unsubscribe`). The monthly digest runs on the 1st.
 - Android push (FCM v1) is optional: set `firebaseSecretName` in `infrastructure/bin/app.ts` to a Secrets Manager secret holding the Firebase service account JSON and build the app with `VITE_PUSH_ENABLED=true`.
 

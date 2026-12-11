@@ -14,7 +14,7 @@ export class WebConstruct extends Construct {
     Tags.of(this).add('component', 'web');
 
     this.webBucket = new s3.Bucket(this, 'WebBucket', {
-      bucketName: 'bridewell-recipes-web',
+      bucketName: `${props.names.prefix}-web`,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       encryption: s3.BucketEncryption.S3_MANAGED,
       enforceSSL: true,
@@ -34,7 +34,7 @@ export class WebConstruct extends Construct {
     // Only the SPA's own routes fall back to index.html; a missing photo stays a 404 from its own behavior.
     // With a custom domain, the old cloudfront.net address redirects there so saved links keep working.
     const spaFallback = new cloudfront.Function(this, 'SpaFallback', {
-      functionName: 'bridewell-recipes-spa-fallback',
+      functionName: `${props.names.prefix}-spa-fallback`,
       runtime: cloudfront.FunctionRuntime.JS_2_0,
       code: cloudfront.FunctionCode.fromInline(`function handler(event) {
   var r = event.request;
@@ -51,7 +51,7 @@ export class WebConstruct extends Construct {
 
     this.distribution = new cloudfront.Distribution(this, 'Distribution', {
       ...customDomain,
-      comment: 'bridewell-recipes web app and photos',
+      comment: `${props.names.prefix} web app and photos`,
       defaultRootObject: 'index.html',
       defaultBehavior: {
         origin: origins.S3BucketOrigin.withOriginAccessControl(this.webBucket as s3.IBucket),

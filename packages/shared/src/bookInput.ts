@@ -24,7 +24,7 @@ export const BookInputSchema = z.object({
   recipeIds: z.array(z.string().uuid()).max(MAX_BOOK_RECIPES),
   sort: BookSortSchema.default('custom'),
   sections: z.array(BookSectionSchema).default(['photos', 'overview', 'quickFacts', 'notes']),
-  coverTitle: z.string().trim().max(MAX_TITLE_LENGTH).default('The Bridewell Family Cookbook'),
+  coverTitle: z.string().trim().max(MAX_TITLE_LENGTH).default('The Family Cookbook'),
   coverPhoto: PhotoKeySchema.nullable().default(null),
   coverYear: z.string().trim().max(10).default(''),
   tableOfContents: z.boolean().default(true),

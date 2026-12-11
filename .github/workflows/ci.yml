@@ -21,7 +21,7 @@ jobs:
       - run: npm run build --workspace @br/app
         env:
           VITE_API_URL: https://api.invalid
-      - run: npx cdk synth BridewellRecipes --quiet
+      - run: npx cdk synth --all --quiet
         working-directory: infrastructure
         env:
           CDK_DEFAULT_ACCOUNT: '123456789012'

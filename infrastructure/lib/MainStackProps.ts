@@ -1,8 +1,8 @@
 import type { StackProps } from 'aws-cdk-lib';
+import type { SiteConfig } from './SiteConfig.js';
 
 export interface MainStackProps extends StackProps {
-  // Leave false until bridewell.me delegates the recipes subdomain, or the certificate can never validate.
-  readonly useCustomDomain: boolean;
+  readonly site: SiteConfig;
   // The Firebase service account JSON lives in this Secrets Manager secret once Android push is set up.
   readonly firebaseSecretName?: string | undefined;
 }

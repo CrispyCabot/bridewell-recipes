@@ -5,19 +5,14 @@ on:
   workflow_dispatch:
 
 jobs:
-  deploy:
+  sites:
     # Skipped until the one-time setup in README.md (bootstrap stack, AWS_DEPLOY_ROLE_ARN, AWS_REGION) is done.
     if: vars.AWS_REGION != ''
     runs-on: ubuntu-latest
-    concurrency:
-      group: deploy-production
-      cancel-in-progress: false
-    permissions:
-      id-token: write
-      contents: read
     outputs:
-      api_url: ${{ steps.outputs.outputs.api_url }}
-      web_url: ${{ steps.outputs.outputs.web_url }}
+      sites: ${{ steps.matrix.outputs.sites }}
+      android_stack: ${{ steps.matrix.outputs.android_stack }}
+      android_family: ${{ steps.matrix.outputs.android_family }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -26,21 +21,51 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - name: Read sites.json
+        id: matrix
+        run: npx tsx scripts/site-matrix.ts >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: sites
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        site: ${{ fromJSON(needs.sites.outputs.sites) }}
+    name: deploy (${{ matrix.site.id }})
+    concurrency:
+      group: deploy-${{ matrix.site.id }}
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
 
       - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
 
+      - name: Deploy the DNS zone
+        if: matrix.site.dnsStack != ''
+        run: npx cdk deploy ${{ matrix.site.dnsStack }} --require-approval never
+        working-directory: infrastructure
+
       - name: Deploy infrastructure
-        run: npx cdk deploy BridewellRecipes --require-approval never
+        run: npx cdk deploy ${{ matrix.site.stack }} --exclusively --require-approval never
         working-directory: infrastructure
 
       - name: Read stack outputs
         id: outputs
         run: |
           read_output() {
-            aws cloudformation describe-stacks --stack-name BridewellRecipes \
+            aws cloudformation describe-stacks --stack-name ${{ matrix.site.stack }} \
               --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text
           }
           {
@@ -54,6 +79,8 @@ jobs:
         run: npm run build --workspace @br/app
         env:
           VITE_API_URL: ${{ steps.outputs.outputs.api_url }}
+          VITE_FAMILY_NAME: ${{ matrix.site.familyName }}
+          VITE_EMAIL_ENABLED: ${{ matrix.site.emailEnabled }}
 
       - name: Publish
         run: |
@@ -66,20 +93,37 @@ jobs:
             --paths '/*'
 
       - name: Summary
-        run: echo "Deployed to ${{ steps.outputs.outputs.web_url }}" >> "$GITHUB_STEP_SUMMARY"
+        run: echo "Deployed ${{ matrix.site.familyName }} to ${{ steps.outputs.outputs.web_url }}" >> "$GITHUB_STEP_SUMMARY"
 
-  # Builds an installable debug APK pointed at the live API, attached to the run.
+  # Builds an installable debug APK pointed at the live API of the site with "android": true.
   android:
-    needs: deploy
+    needs: [sites, deploy]
+    if: needs.sites.outputs.android_stack != ''
     runs-on: ubuntu-latest
     concurrency:
-      group: android-${{ github.ref }}
+      group: android-deploy-${{ github.ref }}
       cancel-in-progress: true
+    permissions:
+      id-token: write
+      contents: read
     env:
-      VITE_API_URL: ${{ needs.deploy.outputs.api_url }}
-      VITE_WEB_URL: ${{ needs.deploy.outputs.web_url }}
+      VITE_FAMILY_NAME: ${{ needs.sites.outputs.android_family }}
     steps:
       - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Read stack outputs
+        run: |
+          read_output() {
+            aws cloudformation describe-stacks --stack-name ${{ needs.sites.outputs.android_stack }} \
+              --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text
+          }
+          {
+            echo "VITE_API_URL=$(read_output ApiUrl)"
+            echo "VITE_WEB_URL=$(read_output WebUrl)"
+          } >> "$GITHUB_ENV"
       - uses: actions/setup-node@v7
         with:
           node-version: 24

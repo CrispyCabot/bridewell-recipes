@@ -11,6 +11,7 @@ import { Loading } from '../components/Loading.js';
 import { openExternal } from '../native.js';
 import { PhotoButton } from '../photos/PhotoButton.js';
 import type { PhotoChoice } from '../photos/PhotoChoice.js';
+import { FAMILY_NAME } from '../site.js';
 
 type Settings = Omit<BookInput, 'coverPhoto'>;
 
@@ -21,7 +22,7 @@ const NEW_BOOK: Settings = {
   recipeIds: [],
   sort: 'person',
   sections: ['photos', 'overview', 'quickFacts', 'notes'],
-  coverTitle: 'The Bridewell Family Cookbook',
+  coverTitle: `The ${FAMILY_NAME} Family Cookbook`,
   coverYear: String(new Date().getFullYear()),
   tableOfContents: true,
   newPagePerRecipe: true,

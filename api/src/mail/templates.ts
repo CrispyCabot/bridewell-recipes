@@ -25,7 +25,7 @@ export function inviteEmail(name: string, inviterName: string, url: string): Ema
     subject: `${inviterName} invited you to the family recipe site`,
     heading: `Hi ${name}, come share recipes with the family`,
     paragraphs: [
-      `${inviterName} made a place for all the Bridewell family recipes, and saved a spot for you.`,
+      `${inviterName} made a place for all the ${env.familyName()} family recipes, and saved a spot for you.`,
       'Tap the button to come in. There is no password to remember. This link is just for you and works once.',
     ],
     button: { label: 'Open the family recipes', url },

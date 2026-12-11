@@ -2,6 +2,9 @@ name: Add family member
 on:
   workflow_dispatch:
     inputs:
+      site:
+        description: Which site, by its id in sites.json
+        default: bridewell
       email:
         description: Their email address
         required: true
@@ -13,7 +16,7 @@ on:
         type: boolean
         default: false
       email_invite:
-        description: Email them the sign-in link (needs the custom domain)
+        description: Email them the sign-in link (needs the site's custom domain)
         type: boolean
         default: false
       encrypt_link_for:
@@ -44,6 +47,7 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
       - name: Add them
         env:
+          SITE: ${{ inputs.site }}
           EMAIL: ${{ inputs.email }}
           NAME: ${{ inputs.name }}
           ADMIN: ${{ inputs.admin }}
