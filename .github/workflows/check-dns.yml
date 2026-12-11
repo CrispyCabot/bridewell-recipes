@@ -1,0 +1,21 @@
+name: Check DNS
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: Name to look up
+        default: recipes.bridewell.me
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Look up through public resolvers
+        env:
+          NAME: ${{ inputs.name }}
+        run: |
+          for resolver in 1.1.1.1 8.8.8.8; do
+            echo "== $resolver"
+            for type in NS SOA A AAAA; do echo "$type: $(dig +short "$type" "$NAME" "@$resolver" | tr '\n' ' ')"; done
+          done
