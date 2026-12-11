@@ -1,0 +1,51 @@
+name: Read Lambda logs
+
+on:
+  workflow_dispatch:
+    inputs:
+      function:
+        description: Which Lambda
+        type: choice
+        options: [api, book-export, monthly-digest]
+        default: book-export
+      minutes:
+        description: How far back to read
+        default: '60'
+      public_key:
+        description: Base64 RSA public key (SPKI DER); the logs are printed encrypted with it
+        required: true
+
+concurrency:
+  group: read-logs
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      # The repo is public and the logs can hold family content, so they only leave this job encrypted.
+      - name: Read and encrypt
+        env:
+          FUNCTION: ${{ inputs.function }}
+          MINUTES: ${{ inputs.minutes }}
+          PUBLIC_KEY: ${{ inputs.public_key }}
+        run: |
+          echo "$PUBLIC_KEY" | base64 -d | openssl pkey -pubin -inform DER -out pub.pem
+          key=$(openssl rand -hex 32)
+          echo "::add-mask::$key"
+          start=$(( ($(date +%s) - MINUTES * 60) * 1000 ))
+          aws logs filter-log-events --log-group-name "/aws/lambda/bridewell-recipes-$FUNCTION" --start-time "$start" \
+            --query 'events[].[timestamp,message]' --output text 2>&1 | tail -n 400 > logs.txt || true
+          echo "Encrypted key:"
+          echo -n "$key" | openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 | base64 -w0
+          echo
+          echo "Encrypted logs:"
+          openssl enc -aes-256-cbc -pbkdf2 -pass "pass:$key" -in logs.txt | base64 -w0
+          echo
+          rm -f logs.txt
