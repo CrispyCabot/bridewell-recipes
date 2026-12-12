@@ -14,7 +14,7 @@ import { inviteEmail } from '../mail/templates.js';
 import { toMember } from '../views.js';
 import { ensureAnotherAdmin } from './me.js';
 
-const InviteOptionsSchema = z.object({ sendEmail: z.boolean().default(false), recipeId: z.string().uuid().nullable().default(null) });
+export const InviteOptionsSchema = z.object({ sendEmail: z.boolean().default(false), recipeId: z.string().uuid().nullable().default(null) });
 
 export async function inviteMember(member: MemberItem, inviter: string, options: z.infer<typeof InviteOptionsSchema>) {
   const { token, expiresAt } = await createInvite(member, options.recipeId);

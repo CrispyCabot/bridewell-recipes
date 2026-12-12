@@ -39,7 +39,7 @@ One codebase runs a separate recipe site per family. `sites.json` lists them; ea
 
 ## Sign-in
 
-- No Cognito. Family members are added by an admin and get a one-use invite link (120 days). Opening it signs them in for a year, sliding. On a new device they get a 6-digit code by email (15 minutes, 5 tries, 5 codes an hour).
+- No Cognito. Any member can add someone from the Family page (`POST /members`), which always creates a regular member; only admins (`/admin/members`) can make admins, edit or remove people, or make new links. Each new person gets a one-use invite link (120 days). Opening it signs them in for a year, sliding. On a new device they get a 6-digit code by email (15 minutes, 5 tries, 5 codes an hour).
 - Sessions are opaque `<memberId>.<secret>` bearer tokens stored hashed under the member. The web app keeps it in localStorage (`br.session`).
 - The last admin can never be removed or demoted.
 

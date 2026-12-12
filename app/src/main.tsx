@@ -51,7 +51,7 @@ createRoot(root).render(
             <Route path="/books" element={member(<BooksPage />)} />
             <Route path="/books/:id" element={member(<BookPage />)} />
             <Route path="/settings" element={member(<SettingsPage />)} />
-            <Route path="/family" element={member(<FamilyPage />, true)} />
+            <Route path="/family" element={member(<FamilyPage />)} />
             <Route path="/connect" element={member(<ConnectPage />)} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

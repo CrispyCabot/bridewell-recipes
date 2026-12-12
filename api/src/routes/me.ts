@@ -1,13 +1,14 @@
-import { NotificationSettingsSchema } from '@br/shared';
+import { MemberInputSchema, NotificationSettingsSchema } from '@br/shared';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { AuthedEnv } from '../AuthedEnv.js';
 import { requireMember } from '../auth.js';
 import { deleteContentBy } from '../content.js';
-import { deleteMember, getMember, listMembers, setNotifications, updateMember } from '../db/members.js';
+import { createMember, deleteMember, getMember, listMembers, setNotifications, updateMember } from '../db/members.js';
 import { removePushToken, savePushToken } from '../db/pushTokens.js';
 import { ApiError } from '../errors.js';
-import { toMe } from '../views.js';
+import { toMe, toMember } from '../views.js';
+import { InviteOptionsSchema, inviteMember } from './admin.js';
 import { sameHash } from '../crypto.js';
 
 const UnsubscribeSchema = z.object({
@@ -62,6 +63,13 @@ export function registerMeRoutes(app: Hono<AuthedEnv>): void {
   app.get('/members', requireMember, async (c) => {
     const members = await listMembers();
     return c.json({ members: members.map((m) => ({ id: m.id, name: m.name })) });
+  });
+
+  app.post('/members', requireMember, async (c) => {
+    const body = MemberInputSchema.omit({ role: true }).extend(InviteOptionsSchema.shape).parse(await c.req.json());
+    const member = await createMember({ ...body, role: 'member' });
+    const invite = await inviteMember(member, c.get('member').name, body);
+    return c.json({ member: toMember(member), invite }, 201);
   });
 
   app.post('/unsubscribe', async (c) => {

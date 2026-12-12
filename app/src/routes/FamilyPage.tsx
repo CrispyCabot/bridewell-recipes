@@ -2,7 +2,7 @@ import type { AdminMember, Invite, Member } from '@br/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../api/client.js';
-import { keys, useAdminMembers } from '../api/queries.js';
+import { keys, useAdminMembers, useMemberNames } from '../api/queries.js';
 import { useMe } from '../auth/AuthContext.js';
 import { ErrorNote } from '../components/ErrorNote.js';
 import { Loading } from '../components/Loading.js';
@@ -29,7 +29,7 @@ function InviteCard({ name, invite, onClose }: { name: string; invite: Invite; o
   );
 }
 
-function AddPerson({ onInvited }: { onInvited: (name: string, invite: Invite) => void }) {
+function AddPerson({ isAdmin, onInvited }: { isAdmin: boolean; onInvited: (name: string, invite: Invite) => void }) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState({ name: '', email: '', admin: false, sendEmail: EMAIL_ENABLED });
   const [error, setError] = useState<unknown>(null);
@@ -39,11 +39,16 @@ function AddPerson({ onInvited }: { onInvited: (name: string, invite: Invite) =>
     setBusy(true);
     setError(null);
     try {
-      const res = await api<{ member: Member; invite: Invite }>('/admin/members', {
-        method: 'POST',
-        body: { name: form.name, email: form.email, role: form.admin ? 'admin' : 'member', sendEmail: form.sendEmail },
-      });
-      await queryClient.invalidateQueries({ queryKey: keys.adminMembers });
+      const res = isAdmin
+        ? await api<{ member: Member; invite: Invite }>('/admin/members', {
+            method: 'POST',
+            body: { name: form.name, email: form.email, role: form.admin ? 'admin' : 'member', sendEmail: form.sendEmail },
+          })
+        : await api<{ member: Member; invite: Invite }>('/members', {
+            method: 'POST',
+            body: { name: form.name, email: form.email, sendEmail: form.sendEmail },
+          });
+      await queryClient.invalidateQueries({ queryKey: isAdmin ? keys.adminMembers : keys.members });
       onInvited(res.member.name, res.invite);
       setForm({ name: '', email: '', admin: false, sendEmail: EMAIL_ENABLED });
     } catch (err) {
@@ -59,7 +64,7 @@ function AddPerson({ onInvited }: { onInvited: (name: string, invite: Invite) =>
       <label className="field">Name<input required value={form.name} maxLength={80} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
       <label className="field">Email<span className="hint">They use it to get a sign-in code on a new device.</span><input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
       {EMAIL_ENABLED && <label className="check"><input type="checkbox" checked={form.sendEmail} onChange={(e) => setForm({ ...form, sendEmail: e.target.checked })} /><span>Email them their invite link</span></label>}
-      <label className="check"><input type="checkbox" checked={form.admin} onChange={(e) => setForm({ ...form, admin: e.target.checked })} /><span>Make them an admin (can add people and fix any recipe)</span></label>
+      {isAdmin && <label className="check"><input type="checkbox" checked={form.admin} onChange={(e) => setForm({ ...form, admin: e.target.checked })} /><span>Make them an admin (can add people and fix any recipe)</span></label>}
       <ErrorNote error={error} />
       <button className="button" disabled={busy}>{busy ? 'Adding...' : 'Add and make invite'}</button>
     </form>
@@ -126,24 +131,49 @@ function PersonRow({ member, isMe, onInvite }: { member: AdminMember; isMe: bool
   );
 }
 
-export function FamilyPage() {
+function EveryoneNames() {
+  const members = useMemberNames();
+  return (
+    <>
+      <h2 className="no-print">Everyone</h2>
+      {members.isPending && <Loading />}
+      <ErrorNote error={members.error} />
+      <ul className="no-print">
+        {(members.data ?? []).map((m) => <li key={m.id}>{m.name}</li>)}
+      </ul>
+      <p className="small muted no-print">An admin can make a new invite link or remove someone.</p>
+    </>
+  );
+}
+
+function EveryoneAdmin({ onInvite }: { onInvite: (name: string, invite: Invite) => void }) {
   const me = useMe();
   const members = useAdminMembers();
+  return (
+    <>
+      <h2 className="no-print">Everyone</h2>
+      {members.isPending && <Loading />}
+      <ErrorNote error={members.error} />
+      <ul className="recipe-list no-print">
+        {(members.data ?? []).map((m) => (
+          <PersonRow key={m.id} member={m} isMe={m.id === me.id} onInvite={(invite) => { onInvite(m.name, invite); window.scrollTo(0, 0); }} />
+        ))}
+      </ul>
+    </>
+  );
+}
+
+export function FamilyPage() {
+  const me = useMe();
+  const isAdmin = me.role === 'admin';
   const [shown, setShown] = useState<{ name: string; invite: Invite } | null>(null);
 
   return (
     <main className="page stack">
       <h1 className="no-print">Family</h1>
       {shown !== null && <InviteCard name={shown.name} invite={shown.invite} onClose={() => setShown(null)} />}
-      <AddPerson onInvited={(name, invite) => setShown({ name, invite })} />
-      <h2 className="no-print">Everyone</h2>
-      {members.isPending && <Loading />}
-      <ErrorNote error={members.error} />
-      <ul className="recipe-list no-print">
-        {(members.data ?? []).map((m) => (
-          <PersonRow key={m.id} member={m} isMe={m.id === me.id} onInvite={(invite) => { setShown({ name: m.name, invite }); window.scrollTo(0, 0); }} />
-        ))}
-      </ul>
+      <AddPerson isAdmin={isAdmin} onInvited={(name, invite) => setShown({ name, invite })} />
+      {isAdmin ? <EveryoneAdmin onInvite={(name, invite) => setShown({ name, invite })} /> : <EveryoneNames />}
     </main>
   );
 }

@@ -13,7 +13,7 @@ export function Header() {
             <NavLink to="/" end>Recipes</NavLink>
             <NavLink to="/recipes/new">Add a recipe</NavLink>
             <NavLink to="/books">Make a book</NavLink>
-            {me.role === 'admin' && <NavLink to="/family">Family</NavLink>}
+            <NavLink to="/family">Family</NavLink>
             <NavLink to="/settings">Settings</NavLink>
           </nav>
         )}
