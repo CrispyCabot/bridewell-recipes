@@ -56,7 +56,7 @@ export class MainStack extends Stack {
       photosBucket: data.photosBucket,
       webOrigin: webUrl,
       apiOrigin: apiOrigin ?? 'pending',
-      mailDomain: site.domain ?? '',
+      mailDomain: customDomain ?? '',
       firebaseSecretName: props.firebaseSecretName,
       ...domain(apiDomain),
     });

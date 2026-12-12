@@ -10,7 +10,7 @@
   {
     "id": "ramsey",
     "familyName": "Ramsey",
-    "domain": null,
+    "domain": "ramseyrecipes.bridewell.me",
     "useCustomDomain": false,
     "zoneInBootstrapStack": false,
     "android": false

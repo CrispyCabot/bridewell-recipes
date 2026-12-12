@@ -7,7 +7,7 @@ const sites = SITES.map((site) => {
     familyName: site.familyName,
     stack: names.stack,
     dnsStack: site.domain !== null && !site.zoneInBootstrapStack ? names.dnsStack : '',
-    emailEnabled: site.domain !== null,
+    emailEnabled: site.useCustomDomain,
     android: site.android,
   };
 });
