@@ -10,7 +10,7 @@ import { shortDate } from '../components/names.js';
 import { QrCode } from '../components/QrCode.js';
 import { EMAIL_ENABLED, FAMILY_NAME } from '../site.js';
 
-function InviteCard({ name, invite, onClose }: { name: string; invite: Invite; onClose: () => void }) {
+export function InviteCard({ name, invite, onClose }: { name: string; invite: Invite; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="card stack invite-card">

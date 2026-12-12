@@ -1,10 +1,10 @@
-import { CommentInputSchema, ReactionInputSchema, RecipeInputSchema, recipeSearchText } from '@br/shared';
+import { CommentInputSchema, ReactionInputSchema, RecipeInputSchema, recipeSearchText, type RecipeInput } from '@br/shared';
 import type { Hono } from 'hono';
 import type { AuthedEnv } from '../AuthedEnv.js';
-import { canManage, requireMember } from '../auth.js';
+import { canEditRecipe, canManage, requireMember } from '../auth.js';
 import { recordActivity } from '../db/activity.js';
 import { addComment, deleteComment, getComment, listComments, listReactions, RECIPE_TARGET, setReaction } from '../db/comments.js';
-import { memberNames } from '../db/members.js';
+import { getMember, memberNames } from '../db/members.js';
 import type { RecipeItem } from '../db/RecipeItem.js';
 import { createRecipe, deleteRecipe, getRecipe, listRecipes, saveRecipe } from '../db/recipes.js';
 import { ApiError, notFound } from '../errors.js';
@@ -16,6 +16,11 @@ const matches = (r: RecipeItem, words: string[]) => {
   const haystack = recipeSearchText([r.title, r.from, r.type ?? '', r.overview, r.ingredients, r.notes, r.createdByName]);
   return words.every((w) => haystack.includes(w));
 };
+
+async function checkOwner(input: RecipeInput): Promise<RecipeInput> {
+  if (input.ownerId != null && (await getMember(input.ownerId)) === null) throw new ApiError(400, 'bad_owner', 'That person is no longer on the site');
+  return input;
+}
 
 async function recipeOr404(id: string): Promise<RecipeItem> {
   const recipe = await getRecipe(id);
@@ -31,7 +36,7 @@ export async function recipeDetail(recipe: RecipeItem, viewer: MemberItem) {
     comments: comments.map((c) => toComment(c, reactions, names, viewer)),
     reactions: reactionCounts(reactions, RECIPE_TARGET, names, viewer.id),
     madeBy,
-    canEdit: canManage(viewer, recipe.createdById),
+    canEdit: canEditRecipe(viewer, recipe),
   };
 }
 
@@ -50,7 +55,7 @@ export function registerRecipeRoutes(app: Hono<AuthedEnv>): void {
   });
 
   app.post('/recipes', async (c) => {
-    const input = RecipeInputSchema.parse(await c.req.json());
+    const input = await checkOwner(RecipeInputSchema.parse(await c.req.json()));
     const member = c.get('member');
     const recipe = await createRecipe(input, member);
     await recordActivity({ kind: 'recipe', recipeId: recipe.id, recipeTitle: recipe.title, actorId: member.id, actorName: member.name });
@@ -66,14 +71,16 @@ export function registerRecipeRoutes(app: Hono<AuthedEnv>): void {
 
   app.put('/recipes/:id', async (c) => {
     const recipe = await recipeOr404(c.req.param('id'));
-    if (!canManage(c.get('member'), recipe.createdById)) throw new ApiError(403, 'forbidden', 'Only the person who added it can change it');
-    const saved = await saveRecipe(recipe, RecipeInputSchema.parse(await c.req.json()), c.get('member'));
+    if (!canEditRecipe(c.get('member'), recipe)) throw new ApiError(403, 'forbidden', 'Only the person who added it or its owner can change it');
+    const { ownerId, ...input } = await checkOwner(RecipeInputSchema.parse(await c.req.json()));
+    const changes = canManage(c.get('member'), recipe.createdById) && ownerId !== undefined ? { ...input, ownerId } : input;
+    const saved = await saveRecipe(recipe, changes, c.get('member'));
     return c.json({ recipe: toRecipe(saved, await memberNames()) });
   });
 
   app.delete('/recipes/:id', async (c) => {
     const recipe = await recipeOr404(c.req.param('id'));
-    if (!canManage(c.get('member'), recipe.createdById)) throw new ApiError(403, 'forbidden', 'Only the person who added it can remove it');
+    if (!canEditRecipe(c.get('member'), recipe)) throw new ApiError(403, 'forbidden', 'Only the person who added it or its owner can remove it');
     await deleteRecipe(recipe.id);
     return c.body(null, 204);
   });

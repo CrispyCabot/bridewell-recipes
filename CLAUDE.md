@@ -36,6 +36,7 @@ One codebase runs a separate recipe site per family. `sites.json` lists them; ea
 - Each recipe has an optional type from `RECIPE_TYPES` in `packages/shared/src/recipeInput.ts`; older recipes stored before it read back as `''`. The recipe list shows a Type filter once two types are in use.
 - Tools and equipment (`equipment`) come before ingredients on the form, the recipe page and in books.
 - Prep time is hands-on time; cook time is the mostly unattended oven, stove or slow cooker time. Both are free text.
+- A recipe can have an owner (`ownerId`, a member id) besides the person who added it. The owner can edit and delete it and gets its comment emails. Only the person who added it or an admin can change the owner; `PUT` drops `ownerId` from anyone else. Choosing "Someone new" on the form adds them as a regular member first (`POST /members`) and shows their invite link after saving, so the edit right is already theirs when they join. Recipes stored before owners have none.
 
 ## Sign-in
 

@@ -131,7 +131,7 @@ export function createMcpServer(api: ApiCaller): McpServer {
     'update_recipe',
     {
       title: 'Update a recipe',
-      description: 'Changes parts of a recipe you added (admins can change any). Leave out what should stay the same.',
+      description: 'Changes parts of a recipe you added or own (admins can change any). Leave out what should stay the same.',
       inputSchema: {
         recipeId: z.string().uuid().describe('Recipe id from search_recipes.'),
         title: z.string().min(1).max(MAX_TITLE_LENGTH).optional().describe('New recipe name.'),

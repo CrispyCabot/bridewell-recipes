@@ -90,7 +90,7 @@ export function RecipePage() {
       </article>
 
       <p className="small muted" style={{ marginTop: '1.5rem' }}>
-        Added by {recipe.createdByName}. Last changed by {recipe.updatedByName} on {shortDate(recipe.updatedAt)}.
+        Added by {recipe.createdByName}{recipe.ownerName !== null && recipe.ownerName !== recipe.createdByName ? ` for ${recipe.ownerName}` : ''}. Last changed by {recipe.updatedByName} on {shortDate(recipe.updatedAt)}.
       </p>
 
       <div className="stack no-print" style={{ marginTop: '1rem' }}>

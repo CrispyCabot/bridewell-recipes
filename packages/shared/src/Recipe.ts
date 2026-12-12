@@ -18,6 +18,8 @@ export interface Recipe {
   extraPhotos: Photo[];
   createdById: string;
   createdByName: string;
+  ownerId: string | null;
+  ownerName: string | null;
   createdAt: string;
   updatedAt: string;
   updatedByName: string;

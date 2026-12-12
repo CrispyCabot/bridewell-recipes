@@ -28,7 +28,7 @@ export async function notifyComment(recipe: RecipeItem, comment: CommentItem): P
     const who = comment.authorName;
     const said = comment.text === '' ? [] : [quote(comment.text)];
 
-    const owner = members.find((m) => m.id === recipe.createdById);
+    const owner = members.find((m) => m.id === (recipe.ownerId ?? recipe.createdById));
     if (owner !== undefined && !done.has(owner.id) && owner.notifications.myRecipes) {
       done.add(owner.id);
       const subject = comment.kind === 'made' ? `${who} made your ${recipe.title}` : `${who} commented on your ${recipe.title}`;

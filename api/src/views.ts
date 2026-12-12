@@ -10,6 +10,7 @@ import { photoOf } from './photos.js';
 export type Names = Map<string, string>;
 
 const nameOf = (names: Names, id: string, fallback: string) => names.get(id) ?? fallback;
+const ownerOf = (r: RecipeItem, names: Names) => (r.ownerId != null && names.has(r.ownerId) ? r.ownerId : null);
 
 export function toMe(m: MemberItem): Me {
   return { id: m.id, name: m.name, email: m.email, role: m.role, notifications: m.notifications };
@@ -37,6 +38,8 @@ export function toRecipe(r: RecipeItem, names: Names): Recipe {
     extraPhotos: r.extraPhotos.map((k) => photoOf(k)).filter((p) => p !== null),
     createdById: r.createdById,
     createdByName: nameOf(names, r.createdById, r.createdByName),
+    ownerId: ownerOf(r, names),
+    ownerName: names.get(ownerOf(r, names) ?? '') ?? null,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
     updatedByName: nameOf(names, r.updatedById, r.updatedByName),

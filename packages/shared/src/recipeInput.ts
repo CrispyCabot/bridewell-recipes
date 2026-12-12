@@ -22,6 +22,7 @@ export const RecipeInputSchema = z.object({
   notes: section,
   mainPhoto: PhotoKeySchema.nullable().default(null),
   extraPhotos: z.array(PhotoKeySchema).max(MAX_EXTRA_PHOTOS).default([]),
+  ownerId: z.string().uuid().nullable().optional(),
 });
 
 export type RecipeInput = z.infer<typeof RecipeInputSchema>;

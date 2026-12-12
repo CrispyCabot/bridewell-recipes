@@ -1,4 +1,4 @@
-import { MAX_EXTRA_PHOTOS, RECIPE_TYPES, parseRecipeText, type Recipe, type RecipeInput } from '@br/shared';
+import { MAX_EXTRA_PHOTOS, RECIPE_TYPES, parseRecipeText, type Invite, type Member, type Recipe, type RecipeInput } from '@br/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -10,8 +10,11 @@ import { FormattedTextArea } from '../components/FormattedTextArea.js';
 import { Loading } from '../components/Loading.js';
 import { PhotoButton } from '../photos/PhotoButton.js';
 import type { PhotoChoice } from '../photos/PhotoChoice.js';
+import type { OwnerChoice } from '../recipes/OwnerChoice.js';
+import { NEW_OWNER, OwnerPicker } from '../recipes/OwnerPicker.js';
+import { InviteCard } from './FamilyPage.js';
 
-type Draft = Omit<RecipeInput, 'mainPhoto' | 'extraPhotos'>;
+type Draft = Omit<RecipeInput, 'mainPhoto' | 'extraPhotos' | 'ownerId'>;
 
 const EMPTY: Draft = { title: '', from: '', overview: '', type: '', serves: '', prepTime: '', cookTime: '', ingredients: '', steps: '', equipment: '', notes: '' };
 
@@ -61,6 +64,8 @@ function RecipeForm({ recipe }: { recipe: Recipe | null }) {
   const [draft, setDraft] = useState<Draft>(recipe === null ? { ...EMPTY, from: me.name } : draftOf(recipe));
   const [mainPhoto, setMainPhoto] = useState<PhotoChoice | null>(recipe?.mainPhoto === null || recipe === null ? null : { key: recipe.mainPhoto.key, preview: recipe.mainPhoto.thumbUrl });
   const [extras, setExtras] = useState<PhotoChoice[]>(recipe?.extraPhotos.map((p) => ({ key: p.key, preview: p.thumbUrl })) ?? []);
+  const [owner, setOwner] = useState<OwnerChoice>({ id: recipe?.ownerId ?? null, name: '', email: '' });
+  const [invited, setInvited] = useState<{ name: string; invite: Invite; recipeId: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -73,17 +78,39 @@ function RecipeForm({ recipe }: { recipe: Recipe | null }) {
     setBusy(true);
     setError(null);
     try {
-      const body: RecipeInput = { ...draft, mainPhoto: mainPhoto?.key ?? null, extraPhotos: extras.map((p) => p.key) };
+      const added = owner.id === NEW_OWNER
+        ? await api<{ member: Member; invite: Invite }>('/members', { method: 'POST', body: { name: owner.name, email: owner.email, sendEmail: false } })
+        : null;
+      if (added !== null) {
+        await queryClient.invalidateQueries({ queryKey: keys.members });
+        setOwner({ id: added.member.id, name: '', email: '' });
+      }
+      const ownerId = added?.member.id ?? owner.id;
+      const body: RecipeInput = { ...draft, mainPhoto: mainPhoto?.key ?? null, extraPhotos: extras.map((p) => p.key), ownerId };
       const saved = recipe === null
         ? await api<{ recipe: Recipe }>('/recipes', { method: 'POST', body })
         : await api<{ recipe: Recipe }>(`/recipes/${recipe.id}`, { method: 'PUT', body });
       await queryClient.invalidateQueries({ queryKey: keys.recipes });
       await queryClient.invalidateQueries({ queryKey: keys.recipe(saved.recipe.id) });
+      if (added !== null) {
+        setInvited({ name: added.member.name, invite: added.invite, recipeId: saved.recipe.id });
+        window.scrollTo(0, 0);
+        return;
+      }
       void navigate(`/recipes/${saved.recipe.id}`, { replace: true });
     } catch (err) {
       setError(err);
       setBusy(false);
     }
+  }
+
+  if (invited !== null) {
+    return (
+      <main className="page stack">
+        <p className="notice no-print">Saved. {invited.name} can edit it once they join with this link.</p>
+        <InviteCard name={invited.name} invite={invited.invite} onClose={() => void navigate(`/recipes/${invited.recipeId}`, { replace: true })} />
+      </main>
+    );
   }
 
   return (
@@ -98,6 +125,7 @@ function RecipeForm({ recipe }: { recipe: Recipe | null }) {
           <span className="hint">Like "Grandma" or "Aunt Sandy". Leave it as your name if it's yours.</span>
           <input maxLength={100} {...text('from')} />
         </label>
+        {(recipe === null || recipe.createdById === me.id || me.role === 'admin') && <OwnerPicker value={owner} onChange={setOwner} />}
 
         <div className="field">
           <strong>Photo</strong>

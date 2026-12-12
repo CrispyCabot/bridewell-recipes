@@ -4,6 +4,7 @@ import { getMember, markSeen } from './db/members.js';
 import { findSession } from './db/sessions.js';
 import type { MemberItem } from './db/MemberItem.js';
 import { ApiError } from './errors.js';
+import type { RecipeItem } from './db/RecipeItem.js';
 
 export function bearer(header: string | undefined): string | null {
   return header !== undefined && header.startsWith('Bearer ') ? header.slice('Bearer '.length) : null;
@@ -30,3 +31,4 @@ export const requireAdmin = createMiddleware<AuthedEnv>(async (c, next) => {
 });
 
 export const canManage = (member: MemberItem, ownerId: string) => member.role === 'admin' || member.id === ownerId;
+export const canEditRecipe = (member: MemberItem, recipe: RecipeItem) => canManage(member, recipe.createdById) || member.id === recipe.ownerId;
