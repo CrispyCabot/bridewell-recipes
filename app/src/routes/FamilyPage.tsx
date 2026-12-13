@@ -9,6 +9,7 @@ import { Loading } from '../components/Loading.js';
 import { shortDate } from '../components/names.js';
 import { QrCode } from '../components/QrCode.js';
 import { EMAIL_ENABLED, FAMILY_NAME } from '../site.js';
+import { useAsk } from '../dialog/DialogContext.js';
 
 export function InviteCard({ name, invite, onClose }: { name: string; invite: Invite; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
@@ -74,6 +75,7 @@ function AddPerson({ isAdmin, onInvited }: { isAdmin: boolean; onInvited: (name:
 function PersonRow({ member, isMe, onInvite }: { member: AdminMember; isMe: boolean; onInvite: (invite: Invite) => void }) {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
+  const ask = useAsk();
   const [form, setForm] = useState({ name: member.name, email: member.email });
   const [error, setError] = useState<unknown>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: keys.adminMembers });
@@ -115,11 +117,18 @@ function PersonRow({ member, isMe, onInvite }: { member: AdminMember; isMe: bool
             <button
               type="button"
               className="button danger small"
-              onClick={() => {
-                if (!window.confirm(`Remove ${member.name} from the site?`)) return;
-                const content = window.confirm(`Also delete the recipes and comments ${member.name} added? Press Cancel to keep them.`);
-                void act(async () => { await api(`/admin/members/${member.id}${content ? '?content=delete' : ''}`, { method: 'DELETE' }); });
-              }}
+              onClick={() => void (async () => {
+                const content = await ask({
+                  title: `Remove ${member.name} from the site?`,
+                  message: `The recipes and comments ${member.name} added can stay for the family, or be deleted too.`,
+                  choices: [
+                    { label: 'Remove, keep their recipes', value: false, style: 'danger' },
+                    { label: 'Remove them and their recipes', value: true, style: 'danger' },
+                  ],
+                });
+                if (content === null) return;
+                await act(async () => { await api(`/admin/members/${member.id}${content ? '?content=delete' : ''}`, { method: 'DELETE' }); });
+              })()}
             >
               Remove
             </button>

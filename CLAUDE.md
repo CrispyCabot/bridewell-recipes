@@ -28,7 +28,7 @@ One codebase runs a separate recipe site per family. `sites.json` lists them; ea
 
 - `packages/shared` (`@br/shared`): zod input schemas, response interfaces, limits, the recipe text parser and the simple formatting rules (`**bold**`, `- ` bullets, `1. ` numbers, a line ending in `:` is a heading inside a list).
 - `api` (`@br/api`): Hono on Lambda (`src/lambda.ts`), run locally by `src/dev-server.ts`. Single-table DynamoDB access in `src/db/`, one file per item kind; keys in `src/db/keys.ts`.
-- `app` (`@br/app`): React 19 + Vite + react-router + TanStack Query, wrapped by Capacitor for Android (`dev.chrisbridewell.bridewellrecipes`).
+- `app` (`@br/app`): React 19 + Vite + react-router + TanStack Query, wrapped by Capacitor for Android (`dev.chrisbridewell.bridewellrecipes`). Confirmations use the in-app modal from `app/src/dialog/` (`useConfirm` for yes or cancel, `useAsk` for several choices), never `window.confirm`, `alert` or `prompt`.
 - `scripts`: `add-member.ts` and `sample-recipes.ts` run against a live stack with local AWS credentials; `write-dev-env.mjs` writes the local env files; `site-matrix.ts` feeds the deploy matrix.
 
 ## Recipes

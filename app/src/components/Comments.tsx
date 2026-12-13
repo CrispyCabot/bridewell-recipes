@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { CommentForm } from './CommentForm.js';
 import { shortDate } from './names.js';
 import { Reactions } from './Reactions.js';
+import { useConfirm } from '../dialog/DialogContext.js';
 
 interface Handlers {
   reply: (parentId: string, input: { kind: CommentKind; text: string; photo: string | null }) => Promise<void>;
@@ -12,6 +13,7 @@ interface Handlers {
 
 function CommentItem({ comment, all, handlers }: { comment: RecipeComment; all: RecipeComment[]; handlers: Handlers }) {
   const [replying, setReplying] = useState(false);
+  const confirm = useConfirm();
   const replies = all.filter((c) => c.parentId === comment.id);
   return (
     <div className="comment">
@@ -24,7 +26,7 @@ function CommentItem({ comment, all, handlers }: { comment: RecipeComment; all: 
         <Reactions counts={comment.reactions} onToggle={(kind, on) => handlers.react(comment.id, kind, on)} />
         <button type="button" className="button quiet small" onClick={() => setReplying(true)}>Reply</button>
         {comment.canDelete && (
-          <button type="button" className="button quiet small" onClick={() => window.confirm('Remove this comment?') && handlers.remove(comment.id)}>Remove</button>
+          <button type="button" className="button quiet small" onClick={() => void confirm({ title: 'Remove this comment?', confirmLabel: 'Remove comment', danger: true }).then((ok) => ok && handlers.remove(comment.id))}>Remove</button>
         )}
       </div>
       {replying && (

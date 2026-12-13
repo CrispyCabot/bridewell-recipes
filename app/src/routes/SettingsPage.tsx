@@ -9,6 +9,7 @@ import { ErrorNote } from '../components/ErrorNote.js';
 import { openExternal } from '../native.js';
 import { forgetPhone, phoneNotificationsBuiltIn, registerPhone } from '../push.js';
 import { SITE_NAME } from '../site.js';
+import { useAsk } from '../dialog/DialogContext.js';
 
 const EMAIL_CHOICES: [keyof NotificationSettings, string][] = [
   ['myRecipes', 'When someone comments on or makes one of my recipes'],
@@ -21,6 +22,7 @@ export function SettingsPage() {
   const me = useMe();
   const { setMe, signOut } = useAuth();
   const navigate = useNavigate();
+  const ask = useAsk();
   const [name, setName] = useState(me.name);
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -50,8 +52,15 @@ export function SettingsPage() {
   }
 
   async function removeMe() {
-    if (!window.confirm('Remove yourself from the family recipe site? You can be invited back later.')) return;
-    const deleteContent = window.confirm('Also delete the recipes and comments you added? Press Cancel to leave them for the family.');
+    const deleteContent = await ask({
+      title: 'Remove yourself from the site?',
+      message: 'You can be invited back later. Your recipes and comments can stay for the family, or go with you.',
+      choices: [
+        { label: 'Remove me, keep my recipes', value: false, style: 'danger' },
+        { label: 'Remove me and my recipes', value: true, style: 'danger' },
+      ],
+    });
+    if (deleteContent === null) return;
     try {
       await api(`/me${deleteContent ? '?content=delete' : ''}`, { method: 'DELETE' });
       await signOut();

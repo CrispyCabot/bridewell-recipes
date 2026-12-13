@@ -12,6 +12,7 @@ import { nameList, shortDate } from '../components/names.js';
 import { Reactions } from '../components/Reactions.js';
 import { ListText, RichText } from '../components/RichText.js';
 import { useKeepAwake } from '../components/useKeepAwake.js';
+import { useConfirm } from '../dialog/DialogContext.js';
 
 export function RecipePage() {
   const { id = '' } = useParams();
@@ -20,6 +21,7 @@ export function RecipePage() {
   const navigate = useNavigate();
   const [making, setMaking] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
+  const confirm = useConfirm();
   useKeepAwake();
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: keys.recipe(id) });
@@ -117,7 +119,7 @@ export function RecipePage() {
               type="button"
               className="button danger"
               disabled={removeRecipe.isPending}
-              onClick={() => window.confirm(`Remove ${recipe.title} for everyone? This can't be undone.`) && removeRecipe.mutate()}
+              onClick={() => void confirm({ title: `Remove ${recipe.title}?`, message: "It's removed for everyone, with its comments and photos. This can't be undone.", confirmLabel: 'Remove recipe', danger: true }).then((ok) => ok && removeRecipe.mutate())}
             >
               Remove recipe
             </button>

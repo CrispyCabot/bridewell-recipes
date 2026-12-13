@@ -19,6 +19,7 @@ import { RecipePage } from './routes/RecipePage.js';
 import { SettingsPage } from './routes/SettingsPage.js';
 import { SignInPage } from './routes/SignInPage.js';
 import { UnsubscribePage } from './routes/UnsubscribePage.js';
+import { DialogProvider } from './dialog/DialogProvider.js';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root not found');
@@ -38,6 +39,7 @@ createRoot(root).render(
     <BrowserRouter>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
+          <DialogProvider>
           <NotificationTaps />
           <Header />
           <Routes>
@@ -55,6 +57,7 @@ createRoot(root).render(
             <Route path="/connect" element={member(<ConnectPage />)} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </DialogProvider>
         </AuthProvider>
       </QueryClientProvider>
     </BrowserRouter>

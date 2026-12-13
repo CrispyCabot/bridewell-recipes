@@ -12,6 +12,7 @@ import { openExternal } from '../native.js';
 import { PhotoButton } from '../photos/PhotoButton.js';
 import type { PhotoChoice } from '../photos/PhotoChoice.js';
 import { FAMILY_NAME } from '../site.js';
+import { useConfirm } from '../dialog/DialogContext.js';
 
 type Settings = Omit<BookInput, 'coverPhoto'>;
 
@@ -62,6 +63,7 @@ function BookForm({ book, canEdit, recipes }: { book: Book | null; canEdit: bool
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const exporter = useExport();
+  const confirm = useConfirm();
 
   const byId = useMemo(() => new Map(recipes.map((r) => [r.id, r])), [recipes]);
   const chosen = settings.recipeIds.filter((rid) => byId.has(rid));
@@ -114,7 +116,7 @@ function BookForm({ book, canEdit, recipes }: { book: Book | null; canEdit: bool
 
   const remove = () =>
     run(async () => {
-      if (book === null || !window.confirm(`Remove the book "${book.name}"? The recipes stay.`)) return;
+      if (book === null || !(await confirm({ title: `Remove the book "${book.name}"?`, message: 'The recipes in it stay on the site.', confirmLabel: 'Remove book', danger: true }))) return;
       await api(`/books/${book.id}`, { method: 'DELETE' });
       await queryClient.invalidateQueries({ queryKey: keys.books });
       void navigate('/books', { replace: true });
