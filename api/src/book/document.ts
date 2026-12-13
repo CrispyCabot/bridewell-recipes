@@ -114,7 +114,7 @@ export function bookDocument(content: BookContent, onPageCount: (pages: number) 
     defaultStyle: { font: fonts.body, fontSize: 12, lineHeight: 1.25, color: '#2b211c' },
     styles: {
       cover: headingStyle(34, { alignment: 'center', color: accent }),
-      coverYear: { fontSize: 20, alignment: 'center', margin: [0, 20, 0, 0] },
+      coverYear: headingStyle(20, { alignment: 'center', color: accent, margin: [0, 20, 0, 0] }),
       dedication: { fontSize: 15, italics: true, alignment: 'center' },
       title: headingStyle(24, { margin: [0, 0, 0, 4] }),
       from: { fontSize: 13, italics: true, color: '#6b5e55', margin: [0, 0, 0, 10] },
