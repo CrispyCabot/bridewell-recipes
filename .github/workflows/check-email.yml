@@ -1,0 +1,28 @@
+name: Check email
+
+on:
+  workflow_dispatch:
+    inputs:
+      domain:
+        description: Site domain whose SES identity to check
+        default: recipes.bridewell.me
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: SES status
+        env:
+          DOMAIN: ${{ inputs.domain }}
+        run: |
+          [[ "$DOMAIN" =~ ^[a-z0-9.-]+$ ]] || { echo "Bad domain"; exit 1; }
+          aws sesv2 get-account --query '{productionAccess:ProductionAccessEnabled,sendingEnabled:SendingEnabled}'
+          aws sesv2 get-email-identity --email-identity "$DOMAIN" \
+            --query '{verifiedForSending:VerifiedForSendingStatus,dkim:DkimAttributes.Status,mailFrom:MailFromAttributes.MailFromDomainStatus}'
