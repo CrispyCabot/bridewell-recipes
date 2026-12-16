@@ -12,6 +12,8 @@ export type { AdminMember } from './AdminMember.js';
 export type { Book } from './Book.js';
 export type { BookExport } from './BookExport.js';
 export type { Invite } from './Invite.js';
+export type { JoinLink } from './JoinLink.js';
+export type { JoinLinkInfo } from './JoinLinkInfo.js';
 export type { Me } from './Me.js';
 export type { Member } from './Member.js';
 export type { MemberName } from './MemberName.js';

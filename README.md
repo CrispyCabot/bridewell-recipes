@@ -40,6 +40,8 @@ npm run add-member -- --site ramsey --email you@example.com --name "Your Name" -
 
 Everyone else can be added from the Family page in the app, or from GitHub: Actions > "Add family member" > Run workflow, with the site's id. The workflow never prints the email, name or link, because the repo is public; get the link from the Family page, tick "Email them the sign-in link", or give an RSA public key so the link is printed encrypted for you.
 
+The Family page can also make a share link that lasts 1 day, 1 week or 30 days. Anyone who opens it types their name and email and joins as a regular member.
+
 ## Email
 
 Amazon SES starts in sandbox mode, where it only sends to verified addresses. Request production access for us-east-1 in the SES console so invites, sign-in codes and notifications reach the family.

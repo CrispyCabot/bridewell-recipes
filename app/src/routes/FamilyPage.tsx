@@ -1,4 +1,4 @@
-import type { AdminMember, Invite, Member } from '@br/shared';
+import type { AdminMember, Invite, JoinLink, Member } from '@br/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../api/client.js';
@@ -69,6 +69,57 @@ function AddPerson({ isAdmin, onInvited }: { isAdmin: boolean; onInvited: (name:
       <ErrorNote error={error} />
       <button className="button" disabled={busy}>{busy ? 'Adding...' : 'Add and make invite'}</button>
     </form>
+  );
+}
+
+function ShareLink() {
+  const [days, setDays] = useState(7);
+  const [link, setLink] = useState<JoinLink | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function make() {
+    setBusy(true);
+    setError(null);
+    try {
+      setLink(await api<JoinLink>('/members/join-link', { method: 'POST', body: { days } }));
+      setCopied(false);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="card stack no-print">
+      <h2 style={{ marginTop: 0 }}>Share a join link</h2>
+      <p>Anyone who opens it types their name and email and joins as a regular member. Share it only with family.</p>
+      {link === null ? (
+        <>
+          <label className="field">Works for
+            <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+              <option value={1}>1 day</option>
+              <option value={7}>1 week</option>
+              <option value={30}>30 days</option>
+            </select>
+          </label>
+          <ErrorNote error={error} />
+          <button type="button" className="button" disabled={busy} onClick={() => void make()}>{busy ? 'Making...' : 'Make link'}</button>
+        </>
+      ) : (
+        <>
+          <p>It works for anyone until {shortDate(link.expiresAt)}.</p>
+          <QrCode text={link.url} />
+          <p style={{ wordBreak: 'break-all' }}>{link.url}</p>
+          <div className="row">
+            <button type="button" className="button" onClick={() => void navigator.clipboard.writeText(link.url).then(() => setCopied(true))}>{copied ? 'Copied' : 'Copy link'}</button>
+            <button type="button" className="button quiet" onClick={() => setLink(null)}>Done</button>
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -182,6 +233,7 @@ export function FamilyPage() {
       <h1 className="no-print">Family</h1>
       {shown !== null && <InviteCard name={shown.name} invite={shown.invite} onClose={() => setShown(null)} />}
       <AddPerson isAdmin={isAdmin} onInvited={(name, invite) => setShown({ name, invite })} />
+      <ShareLink />
       {isAdmin ? <EveryoneAdmin onInvite={(name, invite) => setShown({ name, invite })} /> : <EveryoneNames />}
     </main>
   );

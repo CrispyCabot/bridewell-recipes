@@ -8,6 +8,7 @@ import { requestBodyLimit } from './requestBodyLimit.js';
 import { registerAdminRoutes } from './routes/admin.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerBookRoutes } from './routes/books.js';
+import { registerJoinRoutes } from './routes/join.js';
 import { registerMeRoutes } from './routes/me.js';
 import { registerPhotoRoutes } from './routes/photos.js';
 import { registerRecipeRoutes } from './routes/recipes.js';
@@ -31,6 +32,7 @@ export function createApp(): Hono<AuthedEnv> {
 
   registerAuthRoutes(app);
   registerMeRoutes(app);
+  registerJoinRoutes(app);
   registerAdminRoutes(app);
   registerRecipeRoutes(app);
   registerPhotoRoutes(app);

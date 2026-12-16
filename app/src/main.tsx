@@ -14,6 +14,7 @@ import { ConnectPage } from './routes/ConnectPage.js';
 import { FamilyPage } from './routes/FamilyPage.js';
 import { HomePage } from './routes/HomePage.js';
 import { InvitePage } from './routes/InvitePage.js';
+import { JoinPage } from './routes/JoinPage.js';
 import { RecipeEditPage } from './routes/RecipeEditPage.js';
 import { RecipePage } from './routes/RecipePage.js';
 import { SettingsPage } from './routes/SettingsPage.js';
@@ -45,6 +46,7 @@ createRoot(root).render(
           <Routes>
             <Route path="/" element={member(<HomePage />)} />
             <Route path="/i/:token" element={<InvitePage />} />
+            <Route path="/join/:token" element={<JoinPage />} />
             <Route path="/sign-in" element={<SignInPage />} />
             <Route path="/unsubscribe" element={<UnsubscribePage />} />
             <Route path="/recipes/new" element={member(<RecipeEditPage />)} />

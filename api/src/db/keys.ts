@@ -6,6 +6,7 @@ export const keys = {
   pushToken: (memberId: string, token: string) => ({ PK: `MEMBER#${memberId}`, SK: `PUSH#${token}` }),
   email: (email: string) => ({ PK: `EMAIL#${email}`, SK: 'MEMBER' }),
   invite: (hash: string) => ({ PK: `INVITE#${hash}`, SK: 'INVITE' }),
+  joinLink: (hash: string) => ({ PK: `JOINLINK#${hash}`, SK: 'JOINLINK' }),
   code: (email: string) => ({ PK: `CODE#${email}`, SK: 'CODE' }),
   codeSends: (email: string) => ({ PK: `CODE#${email}`, SK: 'SENDS' }),
   recipe: (id: string) => ({ PK: 'RECIPES', SK: `RECIPE#${id}` }),
