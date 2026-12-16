@@ -30,7 +30,8 @@ jobs:
           [[ "$DOMAIN" =~ ^[a-z0-9.-]+$ ]] || { echo "Bad domain"; exit 1; }
           aws sesv2 get-email-identity --email-identity "$DOMAIN" --query 'DkimAttributes.Tokens'
           if [ "$RETRY" = true ]; then
-            aws sesv2 put-email-identity-dkim-signing-attributes --email-identity "$DOMAIN" --signing-attributes-origin AWS_SES
+            length=$(aws sesv2 get-email-identity --email-identity "$DOMAIN" --query 'DkimAttributes.CurrentSigningKeyLength' --output text)
+            aws sesv2 put-email-identity-dkim-signing-attributes --email-identity "$DOMAIN" --signing-attributes-origin AWS_SES --signing-attributes "NextSigningKeyLength=$length"
             aws sesv2 put-email-identity-mail-from-attributes --email-identity "$DOMAIN" --mail-from-domain "mail.$DOMAIN" --behavior-on-mx-failure USE_DEFAULT_VALUE
             aws sesv2 get-email-identity --email-identity "$DOMAIN" --query 'DkimAttributes.Tokens'
           fi
