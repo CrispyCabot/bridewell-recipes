@@ -5,7 +5,7 @@ Private recipe sites for families, one per entry in `sites.json`:
 | Site | Address |
 | --- | --- |
 | Bridewell | https://recipes.bridewell.me |
-| Ramsey | The `WebUrl` output of the `RamseyRecipes` stack (no custom domain yet) |
+| Ramsey | https://ramseyrecipes.bridewell.me |
 
 Each site has its own data, photos, members and sign-ins. Every push to main deploys every site.
 
