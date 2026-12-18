@@ -81,8 +81,10 @@ export function toComment(c: CommentItem, reactions: ReactionItem[], names: Name
     authorId: c.authorId,
     authorName: nameOf(names, c.authorId, c.authorName),
     createdAt: c.createdAt,
+    editedAt: c.editedAt ?? null,
     reactions: reactionCounts(reactions, c.id, names, viewer.id),
     canDelete: viewer.role === 'admin' || viewer.id === c.authorId,
+    canEdit: viewer.id === c.authorId,
   };
 }
 

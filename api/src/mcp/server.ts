@@ -112,7 +112,7 @@ export function createMcpServer(api: ApiCaller): McpServer {
           ...detail.recipe,
           madeBy: detail.madeBy,
           canEdit: detail.canEdit,
-          comments: detail.comments.map((c) => ({ id: c.id, by: c.authorName, kind: c.kind, text: c.text, replyTo: c.parentId, at: c.createdAt })),
+          comments: detail.comments.map((c) => ({ id: c.id, by: c.authorName, kind: c.kind, text: c.text, replyTo: c.parentId, at: c.createdAt, editedAt: c.editedAt, yours: c.canEdit })),
         };
       }),
   );
@@ -165,6 +165,21 @@ export function createMcpServer(api: ApiCaller): McpServer {
           body: { kind: madeIt === true ? 'made' : 'comment', text: text ?? '', parentId: replyTo ?? null },
         }),
       ),
+  );
+
+  server.registerTool(
+    'edit_comment',
+    {
+      title: 'Edit a comment',
+      description: 'Changes the text of one of your own comments on a recipe. Nobody is emailed.',
+      inputSchema: {
+        recipeId: z.string().uuid().describe('Recipe id from search_recipes.'),
+        commentId: z.string().uuid().describe('Id of your comment, from get_recipe (yours is true).'),
+        text: z.string().max(MAX_COMMENT_LENGTH).describe('The new text. Can be empty only for an "I made this" note.'),
+      },
+    },
+    ({ recipeId, commentId, text }) =>
+      run(async () => call(api, `/recipes/${recipeId}/comments/${commentId}`, { method: 'PATCH', body: { text } })),
   );
 
   return server;

@@ -1,4 +1,4 @@
-import { DeleteCommand, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
+import { DeleteCommand, GetCommand, PutCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import type { CommentInput, ReactionKind } from '@br/shared';
 import { newId, nowIso } from '../crypto.js';
 import { db, queryPartition, table } from './client.js';
@@ -42,6 +42,19 @@ export async function addComment(recipeId: string, input: CommentInput, author: 
   };
   await db.send(new PutCommand({ TableName: table(), Item: { ...keys.comment(recipeId, item.id), ...item } }));
   return item;
+}
+
+export async function editComment(comment: CommentItem, text: string): Promise<CommentItem> {
+  const editedAt = nowIso();
+  await db.send(new UpdateCommand({
+    TableName: table(),
+    Key: keys.comment(comment.recipeId, comment.id),
+    UpdateExpression: 'SET #text = :text, editedAt = :editedAt',
+    ConditionExpression: 'attribute_exists(PK)',
+    ExpressionAttributeNames: { '#text': 'text' },
+    ExpressionAttributeValues: { ':text': text, ':editedAt': editedAt },
+  }));
+  return { ...comment, text, editedAt };
 }
 
 export async function deleteComment(recipeId: string, id: string): Promise<void> {

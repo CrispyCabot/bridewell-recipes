@@ -48,7 +48,7 @@ One codebase runs a separate recipe site per family. `sites.json` lists them; ea
 ## MCP server
 
 - `/mcp` on the API, stateless Streamable HTTP. It runs its own OAuth: `/oauth/authorize` sends the person to the web app's `/connect` page, which approves through `POST /oauth/approve`; `/oauth/token` checks PKCE and returns a one-year connector session (no refresh tokens). Allowed redirect URIs come from `@chrisbridewell/agent-connect`.
-- Tools: `search_recipes`, `get_recipe`, `add_recipe`, `update_recipe`, `add_comment`.
+- Tools: `search_recipes`, `get_recipe`, `add_recipe`, `update_recipe`, `add_comment`, `edit_comment`.
 
 ## Photos and books
 
@@ -64,6 +64,7 @@ One codebase runs a separate recipe site per family. `sites.json` lists them; ea
 ## Email and notifications
 
 - SES from `family@<domain>` for a site with a domain. With `MAIL_DOMAIN` empty, local dev prints emails to the console and a deployed site without a domain sends nothing.
+- Only a comment's author can edit its text (`PATCH /recipes/:id/comments/:commentId`); admins can remove any comment but not edit it. An edit sets `editedAt`, shows "edited" and sends no email. Comments stored before edits have no `editedAt`.
 - Comments and "I made this" notify the recipe's owner, replies notify the parent author, and anyone with "everything" on. Every email has a one-tap turn-off link (`/unsubscribe`). The monthly digest runs on the 1st.
 - Android push (FCM v1) is optional: set `firebaseSecretName` in `infrastructure/bin/app.ts` to a Secrets Manager secret holding the Firebase service account JSON and build the app with `VITE_PUSH_ENABLED=true`.
 

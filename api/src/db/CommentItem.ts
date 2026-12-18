@@ -10,4 +10,5 @@ export interface CommentItem {
   authorId: string;
   authorName: string;
   createdAt: string;
+  editedAt?: string;
 }

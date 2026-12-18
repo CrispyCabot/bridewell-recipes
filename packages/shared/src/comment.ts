@@ -15,3 +15,5 @@ export const CommentInputSchema = z
   .refine((c) => c.kind === 'made' || c.text.length > 0, { message: 'A comment needs some text' });
 
 export type CommentInput = z.infer<typeof CommentInputSchema>;
+
+export const CommentEditSchema = z.object({ text: z.string().trim().max(MAX_COMMENT_LENGTH) });

@@ -11,6 +11,8 @@ export interface RecipeComment {
   authorId: string;
   authorName: string;
   createdAt: string;
+  editedAt: string | null;
   reactions: ReactionCount[];
   canDelete: boolean;
+  canEdit: boolean;
 }

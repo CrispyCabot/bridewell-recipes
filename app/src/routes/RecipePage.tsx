@@ -132,6 +132,10 @@ export function RecipePage() {
           handlers={{
             reply: (parentId, input) => addComment({ ...input, parentId }),
             remove: (commentId) => removeComment.mutate(commentId),
+            edit: async (commentId, text) => {
+              await api(`/recipes/${id}/comments/${commentId}`, { method: 'PATCH', body: { text } });
+              await refresh();
+            },
             react: (target, kind, on) => react.mutate({ target, kind, on }),
           }}
         />

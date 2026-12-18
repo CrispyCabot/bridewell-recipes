@@ -1,9 +1,9 @@
-import { CommentInputSchema, ReactionInputSchema, RecipeInputSchema, recipeSearchText, type RecipeInput } from '@br/shared';
+import { CommentEditSchema, CommentInputSchema, ReactionInputSchema, RecipeInputSchema, recipeSearchText, type RecipeInput } from '@br/shared';
 import type { Hono } from 'hono';
 import type { AuthedEnv } from '../AuthedEnv.js';
 import { canEditRecipe, canManage, requireMember } from '../auth.js';
 import { recordActivity } from '../db/activity.js';
-import { addComment, deleteComment, getComment, listComments, listReactions, RECIPE_TARGET, setReaction } from '../db/comments.js';
+import { addComment, deleteComment, editComment, getComment, listComments, listReactions, RECIPE_TARGET, setReaction } from '../db/comments.js';
 import { getMember, memberNames } from '../db/members.js';
 import type { RecipeItem } from '../db/RecipeItem.js';
 import { createRecipe, deleteRecipe, getRecipe, listRecipes, saveRecipe } from '../db/recipes.js';
@@ -96,6 +96,17 @@ export function registerRecipeRoutes(app: Hono<AuthedEnv>): void {
     await recordActivity({ kind: comment.kind, recipeId: recipe.id, recipeTitle: recipe.title, actorId: member.id, actorName: member.name });
     await notifyComment(recipe, comment);
     return c.json({ comment: toComment(comment, [], await memberNames(), member) }, 201);
+  });
+
+  app.patch('/recipes/:id/comments/:commentId', async (c) => {
+    const comment = await getComment(c.req.param('id'), c.req.param('commentId'));
+    if (comment === null) return notFound(c);
+    const member = c.get('member');
+    if (member.id !== comment.authorId) throw new ApiError(403, 'forbidden', 'You can only edit your own comments');
+    const { text } = CommentEditSchema.parse(await c.req.json());
+    if (comment.kind === 'comment' && text === '') throw new ApiError(400, 'empty_comment', 'A comment needs some text');
+    const [names, reactions] = await Promise.all([memberNames(), listReactions(comment.recipeId)]);
+    return c.json({ comment: toComment(await editComment(comment, text), reactions, names, member) });
   });
 
   app.delete('/recipes/:id/comments/:commentId', async (c) => {
