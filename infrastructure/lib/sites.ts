@@ -13,7 +13,7 @@ export function siteNames(site: SiteConfig): SiteNames {
     stack,
     dnsStack: `${stack}Dns`,
     table: stack,
-    siteName: `${site.familyName} Family Recipes`,
+    siteName: site.siteName ?? `${site.familyName} Family Recipes`,
     zoneIdParameter: `/${prefix}/dns/hosted-zone-id`,
   };
 }

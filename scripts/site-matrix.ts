@@ -5,6 +5,7 @@ const sites = SITES.map((site) => {
   return {
     id: site.id,
     familyName: site.familyName,
+    siteName: names.siteName,
     stack: names.stack,
     dnsStack: site.domain !== null && !site.zoneInBootstrapStack ? names.dnsStack : '',
     emailEnabled: site.useCustomDomain,

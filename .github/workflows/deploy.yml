@@ -80,6 +80,7 @@ jobs:
         env:
           VITE_API_URL: ${{ steps.outputs.outputs.api_url }}
           VITE_FAMILY_NAME: ${{ matrix.site.familyName }}
+          VITE_SITE_NAME: ${{ matrix.site.siteName }}
           VITE_EMAIL_ENABLED: ${{ matrix.site.emailEnabled }}
 
       - name: Publish

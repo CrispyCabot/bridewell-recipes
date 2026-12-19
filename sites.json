@@ -14,5 +14,14 @@
     "useCustomDomain": true,
     "zoneInBootstrapStack": false,
     "android": false
+  },
+  {
+    "id": "chrismaddie",
+    "familyName": "Chris and Maddie",
+    "siteName": "Chris and Maddie's Recipes",
+    "domain": "chrismaddierecipes.chrisbridewell.dev",
+    "useCustomDomain": false,
+    "zoneInBootstrapStack": false,
+    "android": false
   }
 ]

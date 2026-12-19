@@ -6,12 +6,13 @@ Private recipe sites for families, one per entry in `sites.json`:
 | --- | --- |
 | Bridewell | https://recipes.bridewell.me |
 | Ramsey | https://ramseyrecipes.bridewell.me |
+| Chris and Maddie | https://chrismaddierecipes.chrisbridewell.dev |
 
 Each site has its own data, photos, members and sign-ins. Every push to main deploys every site.
 
 ## Adding a site
 
-Add an entry to `sites.json` with `"domain": null` and `"useCustomDomain": false`, then push. The site comes up at its CloudFront address, with invite links only (no email). To give it a domain later, set `domain`, push, add NS records for that name pointing at the `ZoneNameServers` output of its `<Id>RecipesDns` stack, and once they resolve set `useCustomDomain: true`.
+Add an entry to `sites.json` (`siteName` is optional and replaces the default `<familyName> Family Recipes`) with `"domain": null` and `"useCustomDomain": false`, then push. The site comes up at its CloudFront address, with invite links only (no email). To give it a domain later, set `domain`, push, add NS records for that name pointing at the `ZoneNameServers` output of its `<Id>RecipesDns` stack, and once they resolve set `useCustomDomain: true`.
 
 ## One-time setup
 
